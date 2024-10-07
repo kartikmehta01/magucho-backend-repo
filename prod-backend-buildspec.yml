@@ -1,0 +1,80 @@
+version: 0.2
+env:
+  secrets-manager:
+    APP_ENV: env-prod-backend:APP_ENV
+    APP_NAME: env-prod-backend:APP_NAME
+    APP_URL: env-prod-backend:APP_URL
+    APP_PORT: env-prod-backend:APP_PORT
+    APP_SECRET: env-prod-backend:APP_SECRET
+    DATABASE_HOST: env-prod-backend:DATABASE_HOST
+    DATABASE_USER: env-prod-backend:DATABASE_USER
+    DATABASE_NAME: env-prod-backend:DATABASE_NAME
+    DATABASE_PASSWORD: env-prod-backend:DATABASE_PASSWORD
+    DATABASE_LOGGER: env-prod-backend:DATABASE_LOGGER
+    JWT_SECRET: env-prod-backend:JWT_SECRET
+    FRONTEND_URL: env-prod-backend:FRONTEND_URL
+    VENDOR_PORTAL_URL: env-prod-backend:VENDOR_PORTAL_URL
+    ADMIN_PORTAL_URL: env-prod-backend:ADMIN_PORTAL_URL
+    FROM_EMAIL: env-prod-backend:FROM_EMAIL
+    ADMIN_EMAIL: env-prod-backend:ADMIN_EMAIL
+    SUPPORT_EMAIL: env-prod-backend:SUPPORT_EMAIL
+    SENDGRID_API_KEY: env-prod-backend:SENDGRID_API_KEY
+    ENCRYPTION_KEY: env-prod-backend:ENCRYPTION_KEY
+    HMAC_KEY: env-prod-backend:HMAC_KEY
+    RAZORPAY_KEY_ID: env-prod-backend:RAZORPAY_KEY_ID
+    RAZORPAY_KEY_SECRET: env-prod-backend:RAZORPAY_KEY_SECRET
+    RAZORPAY_SIG_SECRET: env-prod-backend:RAZORPAY_SIG_SECRET
+    SIGNZY_APP_URL: env-prod-backend:SIGNZY_APP_URL
+    SIGNZY_APP_ACCESS_TOKEN: env-prod-backend:SIGNZY_APP_ACCESS_TOKEN
+    SIGNZY_TECH_URL: env-prod-backend:SIGNZY_TECH_URL
+    SIGNZY_TECH_ACCESS_TOKEN: env-prod-backend:SIGNZY_TECH_ACCESS_TOKEN
+    SIGNZY_PATRON_ID: env-prod-backend:SIGNZY_PATRON_ID
+    AWS_REGION: env-prod-backend:AWS_REGION
+    AWS_ACCESS_KEY_ID: env-prod-backend:AWS_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY: env-prod-backend:AWS_SECRET_ACCESS_KEY
+    AWS_PRIVATE_BUCKET_NAME: env-prod-backend:AWS_PRIVATE_BUCKET_NAME
+    AWS_PUBLIC_BUCKET_NAME: env-prod-backend:AWS_PUBLIC_BUCKET_NAME
+    AWS_QUEUE_NAME: env-prod-backend:AWS_QUEUE_NAME
+    AWS_QUEUE_URL: env-prod-backend:AWS_QUEUE_URL
+    AWS_NODEJS_CONNECTION_REUSE_ENABLED: env-prod-backend:AWS_NODEJS_CONNECTION_REUSE_ENABLED
+    LOGO_WHITE_URL: env-prod-backend:LOGO_WHITE_URL
+    LOGO_BLACK_URL: env-prod-backend:LOGO_BLACK_URL
+    TRANSACTION_LIMIT: env-prod-backend:TRANSACTION_LIMIT
+    RECAPTCHA_SECRET_KEY: env-prod-backend:RECAPTCHA_SECRET_KEY
+    RECAPTCHA_VERIFY_URL: env-prod-backend:RECAPTCHA_VERIFY_URL
+    TEXTLOCAL_BASE_URL: env-prod-backend:TEXTLOCAL_BASE_URL
+    TEXTLOCAL_ACCESS_TOKEN: env-prod-backend:TEXTLOCAL_ACCESS_TOKEN
+    DISPUTE_DURATION: env-prod-backend:DISPUTE_DURATION
+    INVOICE_DURATION: env-prod-backend:INVOICE_DURATION
+phases:
+  pre_build:
+    commands:
+      - echo Logging in to Amazon ECR...
+      - aws --version
+      - aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin 053893976040.dkr.ecr.ap-south-1.amazonaws.com
+      - REPOSITORY_URI=053893976040.dkr.ecr.ap-south-1.amazonaws.com/magucho-prod-backend
+      - COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
+      - IMAGE_TAG=${COMMIT_HASH:=latest}
+  build:
+    commands:
+      - echo Build started on `date`
+      - echo $CODEBUILD_SRC_DIR
+      - env > .env
+      - cat .env
+      - ls -lrtha
+      - echo Building the Docker image...
+      - docker build -t $REPOSITORY_URI:latest -f Dockerfile-prod .
+      - docker tag $REPOSITORY_URI:latest $REPOSITORY_URI:$IMAGE_TAG
+  post_build:
+    commands:
+      - echo Build completed on `date`
+      - echo Pushing the Docker images...
+      - docker image ls -a
+      - docker push $REPOSITORY_URI:$IMAGE_TAG
+      - echo Writing image definitions file...
+      - printf '[{"imageUri":"%s"}]' $REPOSITORY_URI:$IMAGE_TAG > imageDetail.json
+      - printf '[{"name":"magucho-prod-backend","imageUri":"%s"}]' $REPOSITORY_URI:$IMAGE_TAG  > imagedefinitions.json
+      - pwd
+artifacts:
+  files:
+    - imagedefinitions.json

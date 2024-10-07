@@ -1,0 +1,8 @@
+export enum MaritalStatus {
+  SINGLE = 'SINGLE',
+  MARRIED = 'MARRIED',
+  WIDOWED = 'WIDOWED',
+  DIVORCED = 'DIVORCED',
+  SEPARATED = 'SEPARATED',
+  PREFER_NOT_TO_SAY = 'PREFER_NOT_TO_SAY',
+}

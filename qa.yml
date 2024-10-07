@@ -1,0 +1,16 @@
+version: '3'
+
+services:
+  server:
+    build: .
+    container_name: sharetal_backend_qa
+    restart: always
+    command: npm start
+    ports:
+      - 8080:${APP_PORT}
+    environment:
+      DATABASE_URL: postgresql://${DATABASE_USER}:${DATABASE_PASSWORD}@${DATABASE_HOST}:5432/${DATABASE_HOST}
+      NODE_ENV: ${APP_ENV}
+    volumes:
+      - ./:/data
+      - ./logs:/usr/src/app/logs

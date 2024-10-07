@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <style id="page_style">
+    @page {
+      size: 760px 540px;
+      margin: 0px;
+    }
+  </style>
+</head>
+
+<body>
+  <div style="
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      margin: 0 auto;
+      height: 480px;
+      background-color: #000;
+      padding: 30px;
+      color: #333;
+      font-family: 'Open Sans', sans-serif;
+    ">
+    <div style='
+        width: calc(100% - 10px);
+        height: calc(100% - 10px);
+        position: absolute;
+        left: 3px;
+        top: 3px;
+        border: 2px solid #fff;
+      '></div>
+    <div style='
+        width: calc(100% - 70px);
+        height: calc(100% - 70px);
+        position: absolute;
+        left: 35px;
+        top: 35px;
+        border: 2px solid #fff;
+      '></div>
+
+    <div style='
+        width: calc(100% - 20px);
+        height: calc(100% - 20px);
+        margin: 10px 0 0 10px;
+        padding: 0;
+        border: 1px solid #e1e5f0;
+        background-color: #fff;
+        background-image: none;
+      '>
+      <div style='margin-bottom: 10px;'>
+        <div style='
+            margin-top: 40px;
+            text-align: center;
+            padding: 0 20px;
+          '>
+          <h2 style="
+              font-size: 34px;
+              font-family: 'Pinyon Script', cursive;
+            ">
+            {{companyName}}
+          </h2>
+        </div>
+      </div>
+
+      <div style='padding: 20px;'>
+        <div>
+          <div style='
+              border-bottom: 1px solid #777;
+              padding: 5px;
+              text-align: center;
+              width: 100%;
+            '>
+            <span style='font-size: 20px; font-weight: 700;'>
+              {{userName}}
+            </span>
+          </div>
+          <div style='
+              margin: 10px 0 25px;
+              text-align: center;
+              width: 100%;
+            '>
+            <div style='font-size: 16px; font-weight: 700;'>
+              {{remarks}}
+            </div>
+          </div>
+          <div style='
+              margin: 10px 0 5px;
+              text-align: center;
+              width: 100%;
+            '>
+            <div style="
+                font-size: 20px;
+                font-family: 'Pinyon Script', cursive;
+              ">
+              for completing the
+              {{assetType}}
+              course entitled
+            </div>
+          </div>
+          <div style='
+              border-bottom: 1px solid #777;
+              padding: 5px;
+              margin-bottom: 15px;
+              text-align: center;
+              width: 100%;
+            '>
+            <div style="
+                font-size: 16px;
+                font-weight: 700;
+                font-family: 'Open Sans', sans-serif;
+              ">
+              {{assetName}}
+            </div>
+          </div>
+
+          <div style='width: 100%; display: flex;'>
+
+            {{#each logo}}
+            <div style='z-index: 99;'>
+              <img src={{this.publicUrl}} alt='logo' style=' height: 70px; width: 70px;
+            margin-left: 20px; ' />
+            </div>
+            {{/each}}
+          </div>
+
+          <div style='
+              width: 100%;
+              position: absolute;
+              bottom: 60px;
+              left: 0;
+              text-align: center;
+            '>
+            <div style='font-size: 12px; font-weight: 700;'>
+              Magucho
+            </div>
+            <div class='pm-credits-text' style="
+                font-size: 12px;
+                font-family: 'Open Sans', sans-serif;
+              ">
+              Date Completed:
+              {{endDate}}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>

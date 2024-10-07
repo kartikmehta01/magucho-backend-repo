@@ -1,0 +1,114 @@
+<html>
+  <head>
+    <title>{{asset.name}}</title>
+  </head>
+  <body>
+
+    <!-- Asset Data -->
+    <h2>{{asset.name}}</h2>
+    <p>{{{asset.description}}}</p>
+
+    <!-- Asset Info Sections -->
+    {{#each asset.infoSections}}
+      <h3>{{title}}</h3>
+      {{{description}}}
+    {{/each}}
+
+    <!-- Documents -->
+    <h3>Documents</h3>
+    <ul>
+      {{#each asset.documents}}
+        <li><a href='{{publicUrl}}' target='_blank'>{{docTitle}}</a></li>
+      {{/each}}
+    </ul>
+
+    <!-- Primary Location -->
+    <h3>Primary Location</h3>
+    <p><strong>{{asset.primaryLocation.name}}:</strong>
+      {{asset.primaryLocation.address}},
+      {{asset.primaryLocation.city}},
+      {{asset.primaryLocation.state}}</p>
+
+    <!-- Location List -->
+    <h3>Location List</h3>
+    <ul>
+      {{#each asset.locationList}}
+        <li><strong>{{name}}:</strong> {{address}}, {{city}}, {{state}}</li>
+      {{/each}}
+    </ul>
+
+    <!-- Refund Policies -->
+    <h3>Refund Policies</h3>
+    <ul>
+      {{#each asset.refundPolicies}}
+        <li>Refund Value:
+          {{value}}% before
+          {{days}}
+          days
+          {{#if hours}} and {{hours}} hours {{/if}}
+          from the start date</li>
+      {{/each}}
+    </ul>
+
+    <!-- Refund Remarks - Nested in Refund Policies -->
+    {{#if asset.refundRemarks}}
+      <h4>Refund Remarks</h4>
+      <p>{{asset.refundRemarks}}</p>
+    {{/if}}
+
+    <!-- Booking Data -->
+    <h2>Booking Details</h2>
+    <p><strong>Booking Number:</strong> {{booking.bookingNumber}}</p>
+    <p><strong>Booking Date:</strong> {{bookingDate}}</p>
+    <p><strong>Email:</strong> {{booking.email}}</p>
+    <p><strong>Contact Number:</strong>
+      {{booking.countryCode}}
+      {{booking.contactNumber}}</p>
+
+    <!-- Billing Details -->
+    <h3>Billing Details</h3>
+    <p><strong>Name:</strong>
+      {{booking.billingFirstName}}
+      {{booking.billingLastName}}</p>
+    <p><strong>Address:</strong>
+      {{booking.billingAddress1}},
+      {{booking.billingAddress2}},
+      {{booking.billingCity}},
+      {{booking.billingState}},
+      {{booking.billingCountry}},
+      {{booking.billingPostalCode}}</p>
+
+    <!-- Training Schedule -->
+    <h3>Activity Schedule</h3>
+    <p><strong>Start Date:</strong> {{startDate}}</p>
+    <p><strong>End Date:</strong> {{endDate}}</p>
+    <p><strong>Start Time:</strong> {{startTime}}</p>
+    {{#if endTime}}
+      <p><strong>End Time:</strong> {{endTime}}</p>
+    {{/if}}
+
+    <!-- Training Options -->
+    <h3>Ticket Details</h3>
+    <ul>
+      {{#each booking.trainingOptions}}
+        <li>{{name}} - ₹{{price}} x {{quantity}}</li>
+      {{/each}}
+    </ul>
+
+    <!-- Booking Totals -->
+    <h3>Billing Totals</h3>
+    <ul>
+      {{#each booking.bookingTotal}}
+        <li>{{description}} {{#if rate}} ({{rate}}%) {{/if}}: ₹{{amount}}</li>
+      {{/each}}
+    </ul>
+
+    <p><strong>Amount Paid:</strong> ₹{{booking.total}}</p>
+    <p><strong>Payment Method:</strong> {{paymentMethod}}</p>
+
+    <!-- Booking QR Code -->
+    <h3>Booking QR Code</h3>
+    <img src={{qrCodeUrl}} alt='Booking QR Code' />
+
+  </body>
+</html>

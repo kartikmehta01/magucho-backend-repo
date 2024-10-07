@@ -1,0 +1,9 @@
+export const SCHEMA_VALIDATIONS = {
+  SCHEDULAR_PROCESS: {
+    PROCESS_NUMBER: { ENTITY: { MAX: 50 } },
+    PROCESS_TYPE: { ENTITY: { MAX: 50 } },
+    PROCESS_STATUS: { ENTITY: { MAX: 50 } },
+    PROCESS_DESCRIPTION: { ENTITY: { MAX: 250 } },
+    ERROR: { ENTITY: { MAX: 250 } },
+  },
+};

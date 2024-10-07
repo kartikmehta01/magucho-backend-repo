@@ -1,0 +1,36 @@
+Hello
+{{firstName}},
+
+{{#if isUser}}
+  Thank you for booking with Magucho.
+{{/if}}
+We are pleased to inform you that
+{{prefix}}
+booking is confirmed. Please find the details below: Booking Number:
+{{bookingNumber}}
+Booking Date:
+{{bookingDate}}
+{{entity}}
+Name:
+{{entityName}}
+Start Date:
+{{startDate}}
+End Date:
+{{endDate}}
+{{#if startTime}}
+  Start Time:
+  {{startTime}}
+{{/if}}
+{{#if endTime}}
+  End Time:
+  {{endTime}}
+{{/if}}
+
+For your convenience, we have attached a Booking Confirmation details document
+with this email. Please review it for more comprehensive information about
+{{prefix}}
+booking.
+
+{{#if isUser}}
+  We look forward to seeing you soon!
+{{/if}}

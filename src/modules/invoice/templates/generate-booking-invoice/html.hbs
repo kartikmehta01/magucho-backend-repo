@@ -1,0 +1,54 @@
+<html>
+  <head>
+    <title>Invoice {{invoice.invoiceNumber}}</title>
+  </head>
+  <body>
+
+    <!-- Invoice Details -->
+    <h2>Invoice {{invoice.invoiceNumber}}</h2>
+    <p><strong>Invoice Date:</strong> {{invoice.invoiceDate}}</p>
+    <p><strong>Reference ID:</strong> {{invoice.referenceId}}</p>
+
+    <!-- Issuer Details -->
+    <h3>Issuer Details</h3>
+    <p><strong>Company Name:</strong> {{invoice.companyName}}</p>
+    <p><strong>GST Number:</strong> {{invoice.companyGstNumber}}</p>
+    <p><strong>PAN Number:</strong> {{invoice.companyPanNumber}}</p>
+    <p><strong>Address:</strong> {{invoice.companyAddress}}</p>
+
+    <!-- Customer Billing Details -->
+    <h3>Billing Details</h3>
+    <p><strong>Name:</strong> {{invoice.billingFullName}}</p>
+    <p><strong>Address:</strong> {{invoice.billingAddress}}</p>
+
+    <!-- Invoice Items Table -->
+    <h3>Invoice Items</h3>
+    <table border='1'>
+      <thead>
+        <tr>
+          <th>Item ID</th>
+          <th>Item Type</th>
+          <th>Item Date</th>
+          <th>Description</th>
+          <th>Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each invoice.invoiceItems}}
+          <tr>
+            <td>{{this.itemId}}</td>
+            <td>{{this.itemType}}</td>
+            <td>{{this.itemDate}}</td>
+            <td>{{this.remarks}}</td>
+            <td>₹{{this.totalAmount}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+
+    <!-- Invoice Totals -->
+    <h3>Total Amount</h3>
+    <p><strong>Total Amount:</strong> ₹{{invoice.totalAmount}}</p>
+
+  </body>
+</html>

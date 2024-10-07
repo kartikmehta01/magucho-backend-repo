@@ -1,0 +1,239 @@
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{asset.name}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:slnt,wght@-10..0,100..900&family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap"
+    rel="stylesheet">
+</head>
+<style>
+  td div,
+  th div {
+    page-break-inside: avoid;
+  }
+</style>
+
+<body style="padding: 0 40px; margin: 0;">
+
+
+  <table
+    style="border-spacing: 0; border-collapse: collapse; width: 100%; border: 0; margin: 0 auto; font-size: 12px; background-color: #ffffff; font-family: Inter, Helvetica,Arial,sans-serif; color: #000000;">
+    <tbody style="vertical-align: baseline;">
+      <tr>
+        <td>
+          <a href="https://www.magucho.com" style="display: inline-block; margin: 0 0 24px;">
+            <img
+              {{#if logoUrl}}
+                src={{logoUrl}}
+              {{else}}
+                src="https://dfavjkudeq9le.cloudfront.net/static/images/homepage/logo-black.png?noparse=true"
+              {{/if}}
+              alt="Magucho" height="45px" />
+          </a>
+        </td>
+        <td style="text-align: right; vertical-align: top; padding: 0 0 0;">
+          <h1
+            style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 0 0 12px; font-size: 18px; font-weight: 700; line-height: 24px;">
+            {{asset.name}}</h1>
+        </td>
+      </tr>
+      <tr>
+
+        <!-- Booking Data - (Booking Details) -->
+        <td style="padding: 0 3% 20px 0; margin: 0; width: 47%;">
+          <div style="border: 1px solid #e7e7e7; border-radius: 8px; padding: 16px; min-height: 132px;">
+            <h2
+              style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 0 0 12px; font-size: 14px; font-weight: 700; line-height: 20px;">
+              Booking Details</h2>
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;"><strong
+                style="font-weight: 600;">Booking Number:</strong> {{booking.bookingNumber}}</p>
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;"><strong
+                style="font-weight: 600;">Booking Date:</strong> {{bookingDate}}</p>
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;"><strong
+                style="font-weight: 600;">Email:</strong> {{booking.email}}</p>
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;"><strong
+                style="font-weight: 600;">Contact Number:</strong>
+              {{booking.countryCode}}
+              {{booking.contactNumber}}</p>
+          </div>
+        </td>
+
+        <!-- Booking QR Code -->
+        <td style="padding: 0 0 20px 3%; margin: 0; width: 47%; text-align: right;">
+          <div style="border: 1px solid #e7e7e7; border-radius: 8px; padding: 16px; min-height: 120px;">
+            <h3
+              style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 0 0 12px; font-size: 14px; font-weight: 700; line-height: 20px;">
+              Booking QR Code</h3>
+            <img src={{qrCodeUrl}} height="100px" width="100px" alt="Booking QR Code" />
+          </div>
+        </td>
+      </tr>
+      <tr>
+
+        <!-- Training Schedule -->
+        <td style="padding: 0 3% 20px 0; margin: 0; width: 47%;">
+          <div style="border: 1px solid #e7e7e7; border-radius: 8px; padding: 16px;">
+            <h3
+              style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 0 0 12px; font-size: 14px; font-weight: 700; line-height: 20px;">
+              Activity Schedule</h3>
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;"><strong
+                style="font-weight: 600;">Start Date:</strong> {{startDate}}</p>
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;"><strong
+                style="font-weight: 600;">End Date:</strong> {{endDate}}</p>
+            {{#if startTime}}
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;"><strong
+                style="font-weight: 600;">Start Time:</strong> {{startTime}}</p>
+            {{/if}}
+            {{#if endTime}}
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;"><strong
+                style="font-weight: 600;">End Time:</strong> {{endTime}}</p>
+            {{/if}}
+          </div>
+        </td>
+
+        <!-- Training Options - (Ticket Details) -->
+        <td style="padding: 0 0 20px 3%; margin: 0; width: 47%; text-align: right;">
+          <div style="border: 1px solid #e7e7e7; border-radius: 8px; padding: 16px; min-height: 120px;">
+            <h3
+              style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 0 0 12px; font-size: 14px; font-weight: 700; line-height: 20px;">
+              Ticket Details</h3>
+            {{#each bookingOptions}}
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;">{{name}} - ₹{{price}} x
+              {{quantity}}</p>
+            {{/each}}
+          </div>
+        </td>
+
+      </tr>
+      <tr>
+
+        <!-- Billing Details -->
+        <td style="padding: 0 3% 20px 0; margin: 0; width: 47%;">
+          <div style="border: 1px solid #e7e7e7; border-radius: 8px; padding: 16px; min-height: 113px;">
+            <h3
+              style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 0 0 12px; font-size: 14px; font-weight: 700; line-height: 20px;">
+              Billing Details</h3>
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;">
+              {{booking.billingFirstName}}
+              {{booking.billingLastName}}
+              <br />
+              {{booking.billingAddress1}},
+              {{booking.billingAddress2}},
+              {{booking.billingCity}},
+              {{booking.billingState}},
+              {{booking.billingCountry}},
+              {{booking.billingPostalCode}}
+            </p>
+          </div>
+        </td>
+
+        <!-- Booking Totals - (Billing Totals) -->
+        <td style="padding: 0 0 20px 3%; margin: 0; width: 47%; text-align: right;">
+          <div style="border: 1px solid #e7e7e7; border-radius: 8px; padding: 16px;">
+            <h3
+              style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 0 0 12px; font-size: 14px; font-weight: 700; line-height: 20px;">
+              Billing Totals</h3>
+            {{#each booking.bookingTotal}}
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;">{{description}} {{#if
+              rate}} ({{rate}}%) {{/if}}: ₹{{amount}}</li>
+              {{/each}}
+
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;"><strong
+                style="font-weight: 600;">Amount Paid:</strong> ₹{{booking.total}}</p>
+            <p style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;"><strong
+                style="font-weight: 600;">Payment Method:</strong> {{paymentMethod}}</p>
+          </div>
+        </td>
+      </tr>
+      <tr>
+
+        <!-- Asset Data -->
+        <td colspan="2" style="margin: 0; padding: 0 16px;">
+          <h2
+            style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 0 0 12px; font-size: 14px; font-weight: 700; line-height: 20px;">
+            About the Event</h2>
+          <p style="margin: 0 0 16px 20px; font-size: 12px; font-weight: 400; line-height: 16px;">
+            {{{asset.description}}}</p>
+
+          <!-- Asset Info Sections -->
+          {{#each asset.infoSections}}
+
+          {{!-- Make this title align with above heading -> "About the Event" --}}
+          <h3
+            style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 20px 0 12px; padding: 10px 0; font-size: 14px; font-weight: 700; line-height: 20px; border-bottom: 1px solid #e7e7e7; border-top: 1px solid #e7e7e7;">
+            {{title}}</h3>
+          {{!-- Make below description one Tab identation from above alignment --}}
+          <p style="margin: 16px 0 0 20px; font-size: 12px; font-weight: 400; line-height: 16px;">{{{description}}}</p>
+          {{/each}}
+
+          <!-- Documents -->
+          {{#if asset.documents}}
+          <h3
+            style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 16px 0 0; font-size: 14px; font-weight: 700; line-height: 20px;">
+            Documents</h3>
+          <ul style="padding: 0 0 0 40px; margin: 0;">
+            {{#each asset.documents}}
+            <li style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;"><a
+                style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px; color: #000000;"
+                href="{{publicUrl}}" target="_blank">{{docTitle}}</a></li>
+            {{/each}}
+          </ul>
+          {{/if}}
+
+          <!-- Primary Location -->
+          <h3
+            style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 16px 0 12px; font-size: 14px; font-weight: 700; line-height: 20px;">
+            Primary Location</h3>
+          <p style="margin: 0 0 6px 20px; font-size: 12px; font-weight: 400; line-height: 16px;"><strong
+              style="font-weight: 600;">{{asset.primaryLocation.name}}:</strong>
+            {{asset.primaryLocation.address}}</p>
+          
+          <!-- Location List -->
+          {{#if asset.locationList}}
+          <h3
+            style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 16px 0 12px; font-size: 14px; font-weight: 700; line-height: 20px;">
+            Location List</h3>
+          <ul style="padding: 0 0 0 40px; margin: 0;">
+            {{#each asset.locationList}}
+            <li style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;"><strong
+                style="font-weight: 600;">{{name}}:</strong> {{address}}</li>
+            {{/each}}
+          </ul>
+          {{/if}}
+
+          <!-- Refund Policies -->
+          {{#if booking.refundPolicies}}
+          <h3
+            style="font-family: Work Sans, Helvetica,Arial,sans-serif; margin: 16px 0 12px; font-size: 14px; font-weight: 700; line-height: 20px;">
+            Refund Policy</h3>
+          <ul style="padding: 0 0 0 40px; margin: 0;">
+            {{#each booking.refundPolicies}}
+            <li style="margin: 0 0 6px; font-size: 12px; font-weight: 400; line-height: 16px;">Cancel your booking at least
+              {{#if days}} {{days}} day(s) {{/if}} 
+              {{#if days}} {{#if hours}} and {{/if}} {{/if}}
+              {{#if hours}} {{hours}} hour(s) {{/if}} 
+              before the start date and time to receive {{value}}% refund of your payment.</li>
+
+
+
+            {{/each}}
+          </ul>
+          {{/if}}
+
+          <!-- Refund Remarks - Nested in Refund Policies -->
+          {{#if booking.refundRemarks}}
+          <h4>Refund Remarks</h4>
+          <p style="margin: 0 0 0 20px;  font-size: 12px; font-weight: 400; line-height: 16px;">
+            {{booking.refundRemarks}}</p>
+          {{/if}}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+
+</html>

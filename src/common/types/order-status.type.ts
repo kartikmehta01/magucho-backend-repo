@@ -1,0 +1,7 @@
+export enum OrderStatusType {
+  CREATED = 'CREATED',
+  PAID = 'PAID',
+  FAILED = 'FAILED',
+  PAYMENT_FAILED = 'PAYMENT_FAILED',
+  EXPIRED = 'EXPIRED',
+}

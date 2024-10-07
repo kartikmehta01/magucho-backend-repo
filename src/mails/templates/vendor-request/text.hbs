@@ -1,0 +1,29 @@
+Hello
+{{! TODO: for Admin this should say Admin, but for Vendor, it should use their 'FirstName' }}
+{{user}},
+
+{{#if isAdmin}}
+  A new vendor partnership request has been submitted.
+{{else}}
+  Thank you for submitting your partnership request. We are currently reviewing
+  your application and will respond to you shortly.
+{{/if}}
+
+Below are the submitted details: Name:
+{{name}}
+Email:
+{{email}}
+Description:
+{{description}}
+Country Code:
+{{countryCode}}
+Contact Number:
+{{contactNumber}}
+Business Industry:
+{{businessIndustry}}
+Organization Type:
+{{organizationType}}
+Website:
+{{website}}
+
+Warmly, Team Magucho

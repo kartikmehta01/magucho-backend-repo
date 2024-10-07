@@ -1,0 +1,19 @@
+Hello
+{{firstName}}, Congratulations, your vendor account has been created on Magucho.
+Please use the following email id to login: Email:
+{{email}}
+
+{{! TODO: Need to use the same logic as in html. Its possible that an existing user of platform now got approved to be a vendor. In this case he is not sent a password. }}
+{{#if password}}
+  One-Time Password:
+  {{password}}
+{{/if}}
+Before you can start using the platform, please take a moment to complete your
+profile and submit it for approval. This will ensure that your account is fully
+set up and ready to go. Please click the link below to access the Magucho Vendor
+Portal{{#if
+  password
+}}--{{! TODO: fix this if part, for now this is just copied from html template}}
+  and change your one-time password{{/if}}.
+{{vendorPortal}}
+Warmly, Team Magucho

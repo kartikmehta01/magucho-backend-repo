@@ -1,0 +1,87 @@
+version: 0.2
+env:
+  secrets-manager:
+    APP_ENV: env-dev-backend:APP_ENV
+    APP_NAME: env-dev-backend:APP_NAME
+    APP_URL: env-dev-backend:APP_URL
+    APP_PORT: env-dev-backend:APP_PORT
+    APP_SECRET: env-dev-backend:APP_SECRET
+    DATABASE_HOST: env-dev-backend:DATABASE_HOST
+    DATABASE_USER: env-dev-backend:DATABASE_USER
+    DATABASE_NAME: env-dev-backend:DATABASE_NAME
+    DATABASE_PASSWORD: env-dev-backend:DATABASE_PASSWORD
+    DATABASE_LOGGER: env-dev-backend:DATABASE_LOGGER
+    JWT_SECRET: env-dev-backend:JWT_SECRET
+    SMTP_HOST: env-dev-backend:SMTP_HOST
+    SMTP_PORT: env-dev-backend:SMTP_PORT
+    SMTP_USER: env-dev-backend:SMTP_USER
+    SMTP_PASSWORD: env-dev-backend:SMTP_PASSWORD
+    FRONTEND_URL: env-dev-backend:FRONTEND_URL
+    VENDOR_PORTAL_URL: env-dev-backend:VENDOR_PORTAL_URL
+    ADMIN_PORTAL_URL: env-dev-backend:ADMIN_PORTAL_URL
+    FROM_EMAIL: env-dev-backend:FROM_EMAIL
+    TEST_TO_EMAIL: env-dev-backend:TEST_TO_EMAIL
+    ADMIN_EMAIL: env-dev-backend:ADMIN_EMAIL
+    SUPPORT_EMAIL: env-dev-backend:SUPPORT_EMAIL
+    SENDGRID_API_KEY: env-dev-backend:SENDGRID_API_KEY
+    KYC_BASE_URL: env-dev-backend:KYC_BASE_URL
+    KYC_ACCESS_TOKEN: env-dev-backend:KYC_ACCESS_TOKEN
+    ENCRYPTION_KEY: env-dev-backend:ENCRYPTION_KEY
+    HMAC_KEY: env-dev-backend:HMAC_KEY
+    RAZORPAY_KEY_ID: env-dev-backend:RAZORPAY_KEY_ID
+    RAZORPAY_KEY_SECRET: env-dev-backend:RAZORPAY_KEY_SECRET
+    RAZORPAY_SIG_SECRET: env-dev-backend:RAZORPAY_SIG_SECRET
+    SIGNZY_APP_URL: env-dev-backend:SIGNZY_APP_URL
+    SIGNZY_APP_ACCESS_TOKEN: env-dev-backend:SIGNZY_APP_ACCESS_TOKEN
+    SIGNZY_TECH_URL: env-dev-backend:SIGNZY_TECH_URL
+    SIGNZY_TECH_ACCESS_TOKEN: env-dev-backend:SIGNZY_TECH_ACCESS_TOKEN
+    SIGNZY_PATRON_ID: env-dev-backend:SIGNZY_PATRON_ID
+    AWS_REGION: env-dev-backend:AWS_REGION
+    AWS_ACCESS_KEY_ID: env-dev-backend:AWS_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY: env-dev-backend:AWS_SECRET_ACCESS_KEY
+    AWS_PRIVATE_BUCKET_NAME: env-dev-backend:AWS_PRIVATE_BUCKET_NAME
+    AWS_PUBLIC_BUCKET_NAME: env-dev-backend:AWS_PUBLIC_BUCKET_NAME
+    AWS_QUEUE_NAME: env-dev-backend:AWS_QUEUE_NAME
+    AWS_QUEUE_URL: env-dev-backend:AWS_QUEUE_URL
+    AWS_NODEJS_CONNECTION_REUSE_ENABLED: env-dev-backend:AWS_NODEJS_CONNECTION_REUSE_ENABLED
+    LOGO_WHITE_URL: env-dev-backend:LOGO_WHITE_URL
+    LOGO_BLACK_URL: env-dev-backend:LOGO_BLACK_URL
+    TRANSACTION_LIMIT: env-dev-backend:TRANSACTION_LIMIT
+    RECAPTCHA_SECRET_KEY: env-dev-backend:RECAPTCHA_SECRET_KEY
+    RECAPTCHA_VERIFY_URL: env-dev-backend:RECAPTCHA_VERIFY_URL
+    TEXTLOCAL_BASE_URL: env-dev-backend:TEXTLOCAL_BASE_URL
+    TEXTLOCAL_ACCESS_TOKEN: env-dev-backend:TEXTLOCAL_ACCESS_TOKEN
+    DISPUTE_DURATION: env-dev-backend:DISPUTE_DURATION
+    INVOICE_DURATION: env-dev-backend:INVOICE_DURATION
+phases:
+  pre_build:
+    commands:
+      - echo Logging in to Amazon ECR...
+      - aws --version
+      - aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin 053893976040.dkr.ecr.ap-south-1.amazonaws.com
+      - REPOSITORY_URI=053893976040.dkr.ecr.ap-south-1.amazonaws.com/sharetal-dev-backend
+      - COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
+      - IMAGE_TAG=${COMMIT_HASH:=latest}
+  build:
+    commands:
+      - echo Build started on `date`
+      - echo $CODEBUILD_SRC_DIR
+      - env > .env
+      - cat .env
+      - ls -lrtha
+      - echo Building the Docker image...
+      - docker build -t $REPOSITORY_URI:latest .
+      - docker tag $REPOSITORY_URI:latest $REPOSITORY_URI:$IMAGE_TAG
+  post_build:
+    commands:
+      - echo Build completed on `date`
+      - echo Pushing the Docker images...
+      - docker image ls -a
+      - docker push $REPOSITORY_URI:$IMAGE_TAG
+      - echo Writing image definitions file...
+      - printf '[{"imageUri":"%s"}]' $REPOSITORY_URI:$IMAGE_TAG > imageDetail.json
+      - printf '[{"name":"sharetal-dev-backend","imageUri":"%s"}]' $REPOSITORY_URI:$IMAGE_TAG  > imagedefinitions.json
+      - pwd
+artifacts:
+  files:
+    - imagedefinitions.json

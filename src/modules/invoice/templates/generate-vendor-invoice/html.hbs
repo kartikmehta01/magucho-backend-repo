@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <style>
+    html {
+      -webkit-print-color-adjust: exact;
+    }
+  </style>
+</head>
+
+<body style="margin:0;padding: 0; font-family: Arial, Helvetica, sans-serif;">
+  <table
+    style="border-spacing: 0; border-collapse: collapse; width: 100%; height: 100vh; border: 0; margin: 0 auto; background-color: #fff; font-family: Google Sans,Roboto,RobotoDraft,Helvetica,Arial,sans-serif;">
+    <tbody style="vertical-align: middle;">
+      <tr>
+        <td style="padding: 0; margin: 0;">
+          <div
+            style="max-width: 800px; margin: auto; padding: 30px; border: 1px solid #eee; font-size: 12px; line-height: 16px; color: #555;">
+            <table style="width: 100%; line-height: inherit; text-align: left; border-collapse: collapse;">
+              <tr>
+                <td>
+                  <a href="http://magucho.com" title="Magucho">
+                    <img
+                      {{#if logoUrl}}
+                        src={{logoUrl}}
+                      {{else}}
+                        src="https://dfavjkudeq9le.cloudfront.net/static/images/homepage/logo-black.png?noparse=true" 
+                      {{/if}}
+                      alt="Magucho"
+                      style="width:100%; max-width:120px;" />
+                  </a>
+                </td>
+                <td style="text-align: right;">
+                  <h1 style="font-size: 24px; line-height: 30px; color: #333333; font-weight: 600;">Tax Invoice</h1>
+                </td>
+              </tr>
+              <tr>
+                <td style="vertical-align: top; width: 50%; padding-bottom: 20px;">
+                  {{magucho.name}}<br />
+                  {{magucho.address.streetAddress}}<br />
+                  {{magucho.address.city}},{{magucho.address.state}}-{{magucho.address.postalCode}} <br />
+                  {{magucho.email}}<br />
+                  GST IN: {{magucho.gst}}<br />
+                  CIN: U72200KA2016FTC096320
+                </td>
+                <td style="vertical-align: top; padding-bottom: 20px;">
+                  <table style="width: 100%; padding-left: 40px">
+                    <tr>
+                      <td style="width: 40%;">Invoice Number</td>
+                      <td style="text-align: right;">{{invoice.invoiceNumber}}</td>
+                    </tr>
+                    <tr>
+                      <td style="width: 40%;">Invoice Date</td>
+                      <td style="text-align: right"> {{invoiceDate}}</td>
+                    </tr>
+                    <tr>
+                      <td style="width: 40%;">Place of Supply</td>
+                      <td style="text-align: right">Haryana, India</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td style="vertical-align: top; width: 50%; padding-bottom: 20px;">
+                  <strong>Bill to {{invoice.billingFullName}}</strong><br />
+                  {{{companyAddress}}}<br />
+                  {{#if invoice.billingGstNumber}}
+                  GST IN:
+                  {{invoice.billingGstNumber}}<br />
+                  {{/if}}
+                </td>
+                <td>&nbsp;</td>
+              </tr>
+              <tr>
+                <td colspan="2" style="padding: 0 0 30px;">
+                  <table style="width: 100%; border: 0; border-collapse: collapse;">
+                    <tr>
+                      <th style="padding: 5px 10px; border-bottom: 2px solid #ccc;">Booking Summary</th>
+                      <th style="padding: 5px 10px; border-bottom: 2px solid #ccc;"></th>
+                      <th style="padding: 5px 10px; border-bottom: 2px solid #ccc;"></th>
+                      <th style="padding: 5px 10px; border-bottom: 2px solid #ccc;"></th>
+                    </tr>
+                    <tr>
+                      <td style='background-color: #fff; padding: 5px 10px;'>
+                        Number of Bookings: {{numberOfBookings}}
+
+                      </td>
+                      <td style='background-color: #fff; padding: 5px 10px;'></td>
+                      <td style='background-color: #fff; padding: 5px 10px;'></td>
+                      <td style='background-color: #fff; padding: 5px 10px;'>
+                        Bookings Total: ₹{{totalBookingAmount}}
+                      </td>
+                    </tr>
+                    {{#if numberOfRefunds}}
+                    <tr>
+                      <td style='background-color: #fff; padding: 5px 10px;'>
+                        Number of Refunds: {{numberOfRefunds}}
+                      </td>
+                      <td style='background-color: #fff; padding: 5px 10px;'></td>
+                      <td style='background-color: #fff; padding: 5px 10px;'></td>
+                      <td style='background-color: #fff; padding: 5px 10px;'>
+                        Refund Total: ₹{{totalRefundAmount}}
+                      </td>
+                    </tr>
+                    {{/if}}
+                </td>
+              </tr>
+      </tr>
+      </td>
+      </tr>
+
+      <tr>
+        <th style="padding: 40px 0px 10px 10px; border-bottom: 2px solid #ccc;">Charges Summary</th>
+        <th style="padding: 5px 10px; border-bottom: 2px solid #ccc;"></th>
+        <th style="padding: 5px 10px; border-bottom: 2px solid #ccc;"></th>
+        <th style="padding: 5px 10px; border-bottom: 2px solid #ccc;"></th>
+      </tr>
+      {{#each invoiceTotals}}
+      <tr>
+        <td style='background-color: #fff; padding: 5px 10px;'>{{description}} *</td>
+        <td style='background-color: #fff; padding: 5px 10px;'>&nbsp;</td>
+        <td style='background-color: #fff; padding: 5px 10px;'>&nbsp;</td>
+        <td style='background-color: #fff; padding: 5px 10px; text-align: right;'>₹{{amount}}</td>
+        {{#each invoiceTotalsTax}}
+      <tr>
+        <td style='background-color: #fff; padding: 5px 10px;'>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{description}}
+        </td>
+        <td style='background-color: #fff; padding: 5px 10px;'>&nbsp;</td>
+        <td style='background-color: #fff; padding: 5px 10px;'>&nbsp;</td>
+        <td style='background-color: #fff; padding: 5px 10px; text-align: right;'>₹{{amount}}</td>
+      </tr>
+      {{/each}}
+      </tr>
+      {{/each}}
+      <tr>
+        <td style="border-top: 2px solid #ccc; background-color: #eee; padding: 5px 10px;">
+          <strong>Charges *</strong>
+        </td>
+        <td style="border-top: 2px solid #ccc; background-color: #eee;">&nbsp;</td>
+        <td style="border-top: 2px solid #ccc; background-color: #eee;">&nbsp;</td>
+        <td style="border-top: 2px solid #ccc; background-color: #eee; padding: 5px 10px; text-align: right;">
+          <strong>₹{{deductionsBeforeTds}}</strong>
+        </td>
+      </tr>
+      <tr>
+        <td style="border-top: 2px solid #ccc; background-color: #fff; padding: 5px 10px;">
+          <strong>Payout Amount *</strong>
+        </td>
+        <td style="border-top: 2px solid #ccc; background-color: #fff;">&nbsp;</td>
+        <td style="border-top: 2px solid #ccc; background-color: #fff;">&nbsp;</td>
+        <td style="border-top: 2px solid #ccc; background-color: #fff; padding: 5px 10px; text-align: right;">
+          <strong>₹{{vendorDue}}</strong>
+        </td>
+      </tr>
+      <tr>
+        <td style="border-top: 2px solid #ccc; background-color: #fff; padding: 5px 10px;">
+          <strong>TDS on Payout</strong>
+        </td>
+        <td style="border-top: 2px solid #ccc; background-color: #fff;">&nbsp;</td>
+        <td style="border-top: 2px solid #ccc; background-color: #fff;">&nbsp;</td>
+        <td style="border-top: 2px solid #ccc; background-color: #fff; padding: 5px 10px; text-align: right;">
+          <strong>₹{{tdsAmount}}</strong>
+        </td>
+      </tr>
+      <tr>
+        <td style="border-top: 2px solid #ccc; background-color: #eee; padding: 5px 10px;">
+          <strong>Total Charges</strong>
+        </td>
+        <td style="border-top: 2px solid #ccc; background-color: #eee;">&nbsp;</td>
+        <td style="border-top: 2px solid #ccc; background-color: #eee;">&nbsp;</td>
+        <td style="border-top: 2px solid #ccc; background-color: #eee; padding: 5px 10px; text-align: right;">
+          <strong>₹{{netInvoiceAmount}}</strong>
+        </td>
+      </tr>
+
+  </table>
+  </td>
+  </tr>
+  <tr>
+    <td>
+      <table style="width: 100%; border: 0; border-collapse: collapse;">
+        <tr>
+          <td style="border-top: 2px solid #ccc; background-color: #eee; padding: 5px 10px;">
+            <strong>Net Payout Amount</strong>
+          </td>
+          <td style="border-top: 2px solid #ccc; background-color: #eee; padding: 5px 10px; text-align: right;">
+            <strong>₹{{netPayoutAmount}}</strong>
+          </td>
+        </tr>
+      </table>
+    </td>
+    <td>&nbsp;</td>
+  </tr>
+  <tr>
+    <td colspan='2' style='padding: 30px 0 0;'>Bookings Total and Refunds Total include Basic Amount of the booking + Tax Collected on the Basic Amount(if the vendor is GST Registered).
+    </td>
+  </tr>
+  <tr>
+    <td colspan='2' style='padding: 30px 0 0;'>TCS *: Tax Collected at Source is calculated as 1% of the basic amount.
+    </td>
+  </tr>
+  <tr>
+    <td colspan='2'>Payment Gateway Fee*: A fee of 2% is applied to the total customer payment to cover processing costs
+      through the payment gateway.</td>
+  </tr>
+  <tr>
+    <td colspan='2'>Platform Commission*: A commission is charged at a rate agreed upon by the vendor for each asset's
+      base price.</td>
+  </tr>
+  <tr>
+    <td colspan='2'>Charges*: Charges include TCS, Payment Gateway Fee, Commission, and the TAX applied on the
+      commission.
+    </td>
+  </tr>
+  <tr>
+    <td colspan='2'>Payout Amount*: The payout amount is the sum of booking and refund totals minus the Charges*.</td>
+  </tr>
+
+  <tr style="text-align: center;">
+    <td colspan="2" style="padding: 50px 0 10px 0;"><strong>This is a computer-generated invoice and no signature is
+        required.</strong></td>
+  </tr>
+  <tr style="text-align: center;">
+    <td colspan="2">Questions? We're here to help. Contact us at {{magucho.supportEmail}}.</td>
+  </tr>
+
+  </table>
+  </div>
+  </td>
+  </tr>
+  </tbody>
+  </table>
+
+</body>
+
+</html>
