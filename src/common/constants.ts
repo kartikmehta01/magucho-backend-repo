@@ -776,8 +776,8 @@ export const RATES = {
   COMMISSION_TAX_RATE: 0.18,
   PG_FEE_RATE: 0.02,
   PG_FEE_TAX_RATE: 0.18,
-  TCS_RATE: 0.001,
-  TDS_RATE: 0.01,
+  TCS_RATE: 0.005,
+  TDS_RATE: 0.001,
 };
 
 // TODO: Replace with actual values
