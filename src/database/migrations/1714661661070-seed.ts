@@ -1,6 +1,5 @@
 import {
   BookingStatus,
-  BusinessIndustry,
   Company,
   Role,
   TaxSlab,
@@ -16,7 +15,7 @@ import { BookingStatusType } from '../../common/types/booking-status.type';
 import { TaxSlabType } from '../../common/types/tax-slab.type';
 import { ADMIN_ID, MAGUCHO_COMPANY_ID } from '../seed-constants';
 
-export class Seed1726144551256 implements MigrationInterface {
+export class Seed1714661661070 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     // Seed Roles
     await queryRunner.manager.save(
@@ -40,11 +39,11 @@ export class Seed1726144551256 implements MigrationInterface {
     await queryRunner.manager.save(
       queryRunner.manager.create<User>(User, {
         id: ADMIN_ID,
-        email: 'admin@magucho.com',
+        email: 'dev@magucho.com',
         firstName: 'Super',
         lastName: 'Admin',
         userName: 'super-admin',
-        password: password('Ri$hi@$uper'),
+        password: password('Admin@12345'),
         userRoleCompanies: [
           {
             roleId: '8e443051-5c00-4230-9747-b65f2f12e246',
@@ -61,8 +60,8 @@ export class Seed1726144551256 implements MigrationInterface {
     await queryRunner.manager.save(
       queryRunner.manager.create<Company>(Company, {
         id: MAGUCHO_COMPANY_ID,
-        name: 'We Can Share It Technology And Services Pvt. Ltd.',
-        email: 'support@magucho.com',
+        name: 'We Can Share It Technology And Services Private Limited',
+        email: 'hello@magucho.com',
         displayName: 'Magucho',
         organizationType: OrganizationType.COMPANY_PARTNERSHIP,
         website: 'https://magucho.com',
@@ -79,13 +78,11 @@ export class Seed1726144551256 implements MigrationInterface {
         contactNumber: '7428595354',
         slug: 'magucho',
         createdById: ADMIN_ID,
-        signatureBasePath: `company/${MAGUCHO_COMPANY_ID}/signature/`,
-        signatureFileName: 'signature_rishi_attari.png',
         addresses: [
           {
             name: 'GST Verified Address',
             streetAddress:
-              'Ground Floor, Plot No. 70, Sohna, Rozka Meo Industrial Area',
+              'GROUND FLOOR, PLOT NO. 70, WE CAN SHARE IT TECHNOLOGY AND SERVICES PRIVATE LIMITED, SOHNA, Roz Ka Meo Industrial Area,',
             city: 'Nuh',
             state: 'Haryana',
             country: 'India',
@@ -96,10 +93,10 @@ export class Seed1726144551256 implements MigrationInterface {
         ],
         contacts: [
           {
-            name: 'Magucho support',
+            name: 'Jhone Doe',
             countryCode: '+91',
             contactNumber: '7428595354',
-            email: 'support@magucho.com',
+            email: 'hello@magucho.com',
             isAdmin: true,
             isEmailVerified: true,
             isPhoneVerified: true,
@@ -113,11 +110,11 @@ export class Seed1726144551256 implements MigrationInterface {
     await queryRunner.manager.save(
       queryRunner.manager.create<User>(User, {
         id: '8e443051-5c00-4230-9747-b65f2f12e242',
-        email: 'support@magucho.com',
+        email: 'vendor-maguch@magucho.com',
         firstName: 'Magucho',
         lastName: 'Vendor',
-        userName: 'magucho support',
-        password: password('Ri$hi@$upport'),
+        userName: 'magucho-vendor',
+        password: password('Magucho@12345'),
         userRoleCompanies: [
           {
             roleId: '8e443051-5c00-4230-9747-b65f2f12e247',
@@ -127,7 +124,6 @@ export class Seed1726144551256 implements MigrationInterface {
         isIdentityVerified: true,
         isPhoneVerified: true,
         isEmailVerified: true,
-        isVendor: true,
         kycStatus: VerificationStatus.APPROVED,
         isActive: true,
       }),
@@ -172,121 +168,38 @@ export class Seed1726144551256 implements MigrationInterface {
       queryRunner.manager.create<TaxSlab>(TaxSlab, [
         {
           id: '44d853d6-3614-469f-89ae-f940d8be8490',
-          slab: Object.keys(TaxSlabType)[
-            Object.values(TaxSlabType).indexOf(TaxSlabType.GEN_EXEMPT)
-          ],
+          slab: TaxSlabType.GEN_EXEMPT,
           value: 0,
         },
         {
           id: '44d853d6-3614-469f-89ae-f940d8be8491',
-          slab: Object.keys(TaxSlabType)[
-            Object.values(TaxSlabType).indexOf(TaxSlabType.GEN_MINIMUM)
-          ],
+          slab: TaxSlabType.GEN_MINIMUM,
           value: 0.0025,
         },
         {
           id: '44d853d6-3614-469f-89ae-f940d8be8492',
-          slab: Object.keys(TaxSlabType)[
-            Object.values(TaxSlabType).indexOf(TaxSlabType.GEN_SPECIAL)
-          ],
+          slab: TaxSlabType.GEN_SPECIAL,
           value: 0.015,
         },
         {
           id: '44d853d6-3614-469f-89ae-f940d8be8493',
-          slab: Object.keys(TaxSlabType)[
-            Object.values(TaxSlabType).indexOf(TaxSlabType.GEN_SUPERREDUCED)
-          ],
+          slab: TaxSlabType.GEN_SUPERREDUCED,
           value: 0.05,
         },
         {
           id: '44d853d6-3614-469f-89ae-f940d8be8494',
-          slab: Object.keys(TaxSlabType)[
-            Object.values(TaxSlabType).indexOf(TaxSlabType.GEN_REDUCED)
-          ],
+          slab: TaxSlabType.GEN_REDUCED,
           value: 0.12,
         },
         {
           id: '44d853d6-3614-469f-89ae-f940d8be8495',
-          slab: Object.keys(TaxSlabType)[
-            Object.values(TaxSlabType).indexOf(TaxSlabType.GEN_STANDARD)
-          ],
+          slab: TaxSlabType.GEN_STANDARD,
           value: 0.18,
         },
         {
           id: '44d853d6-3614-469f-89ae-f940d8be8496',
-          slab: Object.keys(TaxSlabType)[
-            Object.values(TaxSlabType).indexOf(TaxSlabType.GEN_PEAK)
-          ],
+          slab: TaxSlabType.GEN_PEAK,
           value: 0.28,
-        },
-      ]),
-    );
-
-    await queryRunner.manager.save(
-      queryRunner.manager.create<BusinessIndustry>(BusinessIndustry, [
-        {
-          name: 'Adventure Sports',
-          value: 'ADVENTURE_SPORTS',
-        },
-        {
-          name: 'Art and Creativity',
-          value: 'ART_AND_CREATIVITY',
-        },
-        {
-          name: 'Astronomy',
-          value: 'ASTRONOMY',
-        },
-        {
-          name: 'Automotive',
-          value: 'AUTOMOTIVE',
-        },
-        {
-          name: 'Education and Training',
-          value: 'EDUCATION_AND_TRAINING',
-        },
-        {
-          name: 'Event Management',
-          value: 'EVENT_MANAGEMENT',
-        },
-        {
-          name: 'Fashion and Apparel',
-          value: 'FASHION_AND_APPAREL',
-        },
-        {
-          name: 'Fitness and Wellness',
-          value: 'FITNESS_AND_WELLNESS',
-        },
-        {
-          name: 'Food and Culinary',
-          value: 'FOOD_AND_CULINARY',
-        },
-        {
-          name: 'Home and Living',
-          value: 'HOME_AND_LIVING',
-        },
-        {
-          name: 'IT Services',
-          value: 'IT_SERVICES',
-        },
-        {
-          name: 'Outdoor Recreation',
-          value: 'OUTDOOR_RECREATION',
-        },
-        {
-          name: 'Technology and Gadgets',
-          value: 'TECHNOLOGY_AND_GADGETS',
-        },
-        {
-          name: 'Travel and Tourism',
-          value: 'TRAVEL_AND_TOURISM',
-        },
-        {
-          name: 'Service Aggregator',
-          value: 'SERVICE_AGGREGATOR',
-        },
-        {
-          name: 'Other',
-          value: 'OTHER',
         },
       ]),
     );
@@ -301,6 +214,5 @@ export class Seed1726144551256 implements MigrationInterface {
     await queryRunner.query(`DELETE FROM ${Tables.Companies}`);
     await queryRunner.query(`DELETE FROM ${Tables.Users}`);
     await queryRunner.query(`DELETE FROM ${Tables.Roles}`);
-    await queryRunner.query(`DELETE FROM ${Tables.BusinessIndustry}`);
   }
 }
