@@ -682,11 +682,17 @@ export class KycService implements KycServiceInterface {
 
     console.log('gstDetails', gstDetails);
 
-    const result = this.signzyAppService.validate(
+    const tradeNameMatch = this.signzyAppService.validate(
+      company,
+      gstDetails.gstnDetailed,
+      [['name', 'tradeNameOfBusiness']],
+    );
+    const legalNameMatch = this.signzyAppService.validate(
       company,
       gstDetails.gstnDetailed,
       [['name', 'legalNameOfBusiness']],
     );
+    const result = tradeNameMatch.isValidated ? tradeNameMatch : legalNameMatch;
 
     if (!result.isValidated) {
       await this.companyVerificationRepository.update(

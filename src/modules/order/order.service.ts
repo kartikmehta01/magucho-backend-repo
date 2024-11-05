@@ -615,7 +615,7 @@ export class OrderService implements OrderServiceInterface {
         (1 + RATES.PG_FEE_TAX_RATE),
       createdById: userId,
       invoiceDate: moment(
-        getNow().valueOf() +
+        moment(schedule.endDate).valueOf() +
           timeToMilliseconds(this.appConfigService.invoiceDuration, 'h'),
       ).toDate(),
       shortDescription: experience.shortDescription,
@@ -959,7 +959,7 @@ export class OrderService implements OrderServiceInterface {
         (1 + RATES.PG_FEE_TAX_RATE),
       createdById: userId,
       invoiceDate: moment(
-        getNow().valueOf() +
+        moment(schedule.endDate).valueOf() +
           timeToMilliseconds(this.appConfigService.invoiceDuration, 'h'),
       ).toDate(),
       shortDescription: training.shortDescription,
