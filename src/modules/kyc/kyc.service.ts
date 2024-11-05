@@ -1,1835 +1,2015 @@
 import {
   BadRequestException,
+  HttpStatus,
   Inject,
   Injectable,
-  UnauthorizedException,
+  InternalServerErrorException,
 } from '@nestjs/common';
+import { KycServiceInterface } from './interfaces/kyc.service.interfaces';
+import { ValidateIdentityDto } from './dto/validate-identity.dto';
+import { KYC } from './constants';
 import {
-  Between,
-  Brackets,
-  In,
-  LessThan,
-  Not,
-  SelectQueryBuilder,
-} from 'typeorm';
-import { OrderServiceInterface } from './interfaces/order.service.interface';
-import { CheckoutDto } from './dtos/checkout.dto';
-import { AuthPayload } from 'src/authentication/dto/auth-data';
-import { BookingService } from '../booking/booking.service';
-import { ProductRepository } from 'src/repositories/product.repository';
-import { ProductScheduleRepository } from 'src/repositories/product-schedule.repository';
-import {
-  addDays,
-  getDatesBetween,
-  getfilterCondition,
-} from 'src/common/helpers/string.helper';
-import { ScheduleStatus } from 'src/common/types/schedule-status';
-import { BaseFilterDto } from 'src/common/dtos/base-filter.dto';
-import {
-  Booking,
-  BookingExperienceOption,
-  BookingExperienceSchedule,
-  ExperienceCustomPrice,
-  TrainingCustomPrice,
-  ExperienceSchedule,
-  Product,
-  ProductBookingSchedule,
-  ProductSchedule,
-  TrainingSchedule,
-  BookingTrainingSchedule,
-  BookingTrainingOption,
-  BookingHistory,
-  Order,
-  OrderHistory,
-  Experience,
-  Training,
-  ExperienceCustomSlot,
-  TrainingCustomSlot,
-  SchedularProcess,
-} from '../entities';
-import { BookingRepository } from 'src/repositories/booking.repository';
-import { AssetType } from 'src/common/types/asset.type';
-import { ExperienceScheduleRepository } from 'src/repositories/experience-schedule.repository';
-import { ExperiencePriceOptionRepository } from 'src/repositories/experience-price-options.repository';
-import {
-  CheckAvailabilityDto,
-  PriceOption,
-  PriceOptionRaw,
-} from './dtos/checkAvailability.dto';
-import { CheckoutTotalDto } from './dtos/checkout-total.dto';
-import {
-  CompanyRepository,
-  ExperienceImagesRepository,
-  ExperienceRepository,
-  TrainingImagesRepository,
-  TrainingRepository,
-} from 'src/repositories';
-import { InjectMapper } from '@automapper/nestjs';
+  KycType,
+  KycStep,
+  KycVerificationType,
+  VerificationStatus,
+  getAllAddressProofType,
+  getAllIdentityProofType,
+  KycTypeInterface,
+  gstListItem,
+  KycAssetType,
+  getUserKycProofType,
+} from 'src/common/types/kyc.type';
+import { AxiosResponse } from 'axios';
+import { CompanyAddressServiceInterface } from '../company/interfaces/company-address.service.interface';
+import { AddressDto } from 'src/common/dtos/address.dto';
 import { Mapper } from '@automapper/core';
-import { ExperienceCustomSlotRepository } from 'src/repositories/experience-custom-slot.repository';
-import { TrainingPriceOptionRepository } from 'src/repositories/training-price-options.repository';
-import { TrainingCustomSlotRepository } from 'src/repositories/training-custom-slot.repository';
-import { TrainingScheduleRepository } from 'src/repositories/training-schedule.repository';
-import { BookingStatusRepository } from 'src/repositories/booking-status.repository';
-import {
-  BookingStatusType,
-  isBookingStatusAllowedForUpdate,
-} from 'src/common/types/booking-status.type';
-import { BookingTotalType } from 'src/common/types/booking-total.type';
-import { TaxType } from 'src/common/types/tax-slab.type';
-import { TaxSlabRepository } from 'src/repositories/tax-slab.repository';
-import { OrderRepository } from 'src/repositories/order.repository';
-import { OrderStatusType } from 'src/common/types/order-status.type';
-import { RazorpayService } from '../razorpay/razorpay.service';
-import { OrderHistoryRepository } from 'src/repositories/order-history.repository';
-import { OrderHistoryDto } from './dtos/order-history.dto';
-import { RazorPayResponseDto } from '../razorpay/dto/razor-pay-response.dto';
-import { RPSuccessOrderPayload } from '../razorpay/dto/rp-success-order-response.dto';
-import { RPFailedPaymentPayload } from '../razorpay/dto/rp-failed-payment-response.dto';
-import { getPartialObject } from 'src/common/utility';
-import { BookingServiceInterface } from '../booking/interfaces/booking.service.interface';
-import { BookingTotal } from '../booking/entities/booking-total.entity';
-import { BookingHistoryRepository } from 'src/repositories/booking-history.repository';
-import {
-  percentageToRate,
-  rateToPercentage,
-} from 'src/common/helpers/number.helper';
-import { ListingStatus } from 'src/common/types/listing-status';
-import { BookingTotalDto } from '../booking/dtos/booking-total.dto';
-import {
-  DEFAULTS,
-  MAGUCHO,
-  RATES,
-  SCHEMA_VALIDATIONS,
-} from 'src/common/constants';
-import { PaymentStatusType } from 'src/common/types/payment-status.type';
-import {
-  get12HourFormat,
-  getNow,
-  getToday,
-  timeToMilliseconds,
-} from 'src/common/helpers/date-time.helper';
-import { BookingExperienceScheduleRepository } from 'src/repositories/booking-experience-schedule.repository';
-import { BookingExperienceOptionRepository } from 'src/repositories/booking-experience-option.repository';
-import { BookingTrainingScheduleRepository } from 'src/repositories/booking-training-schedule.repository';
-import { BookingTrainingOptionRepository } from 'src/repositories/booking-training-option.repository';
-import { HtmlHelper } from '../../mails/html.helper';
-import { PdfServiceInterface } from '../pdf/interfaces/pdf.service.interfaces';
-import { TrainingRefundPolicyRepository } from 'src/repositories/training-refund-policy.repository';
-import { BookingRefundPolicy } from '../booking/entities/booking-refund-policy.entity';
-import { ExperienceRefundPolicyRepository } from 'src/repositories/experience-refund-policy.repository';
-import { AssetRefundPolicy } from 'src/common/entities/asset-refund-policy.entity';
-import { EmailHelper } from 'src/mails/email.helper';
-import { ExperienceCustomPriceRepository } from 'src/repositories';
-import { TrainingCustomPriceRepository } from 'src/repositories';
+import { InjectMapper } from '@automapper/nestjs';
+import { CompanyService } from '../company/company.service';
+import { AuthPayload } from 'src/authentication/dto/auth-data';
 import { UserService } from '../user/users.service';
-import { Role } from 'src/common/types/role';
-import * as moment from 'moment-timezone';
-import { BookingOption } from '../booking/entities/booking-option.entity';
-import { Orders } from 'razorpay/dist/types/orders';
-import { DynamicSection } from 'src/common/entities/dynamic-section.entity';
-import { SecretAuthDto } from 'src/common/dtos/secret-auth.dto';
-import { AppConfigService } from 'src/config/app/config.service';
-import { SchedularServiceInterface } from '../schedular/interfaces/schedular.service.interface';
+import { UserInfoDto } from '../user/dto/user-info.dto';
+// import { PanComprehensiveResponseDto } from './dto/pan-comprehensive-response.dto';
+import { ViewCompanyDto } from '../company/dto/view-company.dto';
+import { GstDetailsResponseDto } from './dto/gst-detail.dto';
 import {
-  SchedularProcessStatus,
-  SchedularProcessType,
-} from 'src/common/types/schedular-process.type';
-import { TrainingWaitlistRepository } from 'src/repositories/training-waitlist.repository';
-import { ExperienceWaitlistRepository } from 'src/repositories/experience-waitlist.repository';
+  CinCompanyDetailsResponseDto,
+  SplitAddress,
+} from './dto/cin-company-details-response.dto';
+import { boolean } from 'joi';
+import { CreateCompanyDto } from '../company/dto/create-company.dto';
+import { CompanyVerificationRepository } from 'src/repositories/company-verification.repository';
+import { CompanyVerification } from '../company/entities/company-verification.entity';
+import { OrganizationType } from 'src/common/types/organization.type';
+import { UserVerificationRepository } from 'src/repositories/user-verification.repository';
+import { BankVerification, UserVerification } from '../entities';
+import { UpdateUserDto } from '../user/dto/update-user.dto';
+import { ListItem } from 'src/common/types/common.type';
+import {
+  CompanyValidationListDto,
+  UserValidationListDto,
+} from './dto/validation-list.dto';
+import * as otpGenerator from 'otp-generator';
+import { TextlocalServiceInterface } from '../textlocal/interfaces/textlocal.service.interfaces';
+import {
+  CompanyVerificationDto,
+  UserVerificationDto,
+  VerificationItemDto,
+} from './dto/verification.dto';
+import {
+  maskIdNumber,
+  removeSpecialCharacters,
+} from 'src/common/helpers/string.helper';
+import { EncryptionService } from './encryption.service';
+import { MESSAGE } from 'src/common/constants';
+import { EmailHelper } from 'src/mails/email.helper';
+import { Not } from 'typeorm';
+import { SignzyAppService } from '../signzy-app/signzy-app.service';
+import { AadharSubmitOtpResponseDto } from '../signzy-app/dto/aadhar-submit-otp-response.dto';
+import { SignzyTechService } from '../signzy-tech/signzy-tech.service';
+import { PanDetailsDto } from '../signzy-tech/dto/pan-details.dto';
+import { BankVerificationDto } from './dto/bank-verification.dto';
+import { BankVerificationRepository } from 'src/repositories/bank-verification.repository';
+import {
+  AccountActiveStatus,
+  BankVerificationResponse,
+} from '../signzy-app/dto/bank-verification-response.dto';
+import { PhoneVerificationDto } from './dto/phone-verification.dto';
+import { PhoneVerificationRepository } from 'src/repositories/phone-verification.repository';
+import { PhoneVerification } from './entities/phone-verification.entity';
+import { AadharGenerateOtpResponseDto } from '../signzy-app/dto/aadhar-generate-otp-response.dto';
+import { AppConfigService } from 'src/config/app/config.service';
+import { MAIL_CONFIG } from 'src/config/app/application.config';
+import { CompanyRepository } from 'src/repositories';
 
 @Injectable()
-export class OrderService implements OrderServiceInterface {
+export class KycService implements KycServiceInterface {
   constructor(
-    private readonly appConfigService: AppConfigService,
-    @Inject('BookingServiceInterface')
-    private readonly bookingService: BookingServiceInterface,
-    @Inject('PdfServiceInterface')
-    private readonly pdfService: PdfServiceInterface,
+    private readonly signzyAppService: SignzyAppService,
+    private readonly signzyTechService: SignzyTechService,
+    @Inject('CompanyAddressServiceInterface')
+    private readonly companyAddressService: CompanyAddressServiceInterface,
+    @Inject('CompanyServiceInterface')
+    private readonly companyService: CompanyService,
     @Inject('UserServiceInterface')
     private readonly userService: UserService,
-    private readonly productRepository: ProductRepository,
-    private readonly productScheduleRepository: ProductScheduleRepository,
-    private readonly experienceScheduleRepository: ExperienceScheduleRepository,
-    private readonly experienceImagesRepository: ExperienceImagesRepository,
-    private readonly experienceWaitlistRepository: ExperienceWaitlistRepository,
-    private readonly experienceCustomSlotRepository: ExperienceCustomSlotRepository,
-    private readonly trainingScheduleRepository: TrainingScheduleRepository,
-    private readonly trainingCustomSlotRepository: TrainingCustomSlotRepository,
-    private readonly trainingImagesRepository: TrainingImagesRepository,
-    private readonly trainingWaitlistRepository: TrainingWaitlistRepository,
-    private readonly bookingRepository: BookingRepository,
-    private readonly bookingStatusRepository: BookingStatusRepository,
-    private readonly companyRepository: CompanyRepository,
-    private readonly taxSlabRepository: TaxSlabRepository,
-    private readonly orderRepository: OrderRepository,
-    private readonly razorpayService: RazorpayService,
-    private readonly orderHistoryRepository: OrderHistoryRepository,
-    private readonly bookingExperienceScheduleRepository: BookingExperienceScheduleRepository,
-    private readonly bookingExperienceOptionRepository: BookingExperienceOptionRepository,
-    private readonly bookingTrainingScheduleRepository: BookingTrainingScheduleRepository,
-    private readonly bookingTrainingOptionRepository: BookingTrainingOptionRepository,
-    private readonly trainingRepository: TrainingRepository,
-    private readonly experienceRepository: ExperienceRepository,
-    private readonly trainingRefundPolicyRepository: TrainingRefundPolicyRepository,
-    private readonly experienceRefundPolicyRepository: ExperienceRefundPolicyRepository,
-    private readonly experienceCustomPriceRepository: ExperienceCustomPriceRepository,
-    private readonly trainingCustomPriceRepository: TrainingCustomPriceRepository,
-    @InjectMapper() private readonly checkoutMapper: Mapper,
-    @InjectMapper() private readonly bookingMapper: Mapper,
-    @Inject('SchedularServiceInterface')
-    private readonly schedulerService: SchedularServiceInterface,
+    private readonly encryptionService: EncryptionService,
+    private readonly companyVerificationRepository: CompanyVerificationRepository,
+    private readonly userVerificationRepository: UserVerificationRepository,
+    public readonly companyRepository: CompanyRepository,
+    @InjectMapper() private readonly kycMapper: Mapper,
+    @Inject('TextlocalServiceInterface')
+    private readonly textlocalService: TextlocalServiceInterface,
+    private readonly bankVerificationRepository: BankVerificationRepository,
+    private readonly phoneVerificationRepository: PhoneVerificationRepository,
+    private readonly appConfigService: AppConfigService,
   ) {}
 
-  async getOrderHistory(orderId: string, user: AuthPayload): Promise<any> {
-    const orderHistory = await this.orderHistoryRepository.findAll({
-      where: { orderId },
-      select: {
-        bookingHistory: { bookingId: true },
-        createdBy: { email: true, firstName: true, lastName: true },
-      },
-      relations: { bookingHistory: true, createdBy: true },
-      order: { createdAt: 'DESC' },
-    });
-
-    const mappedOrderHistory = await this.checkoutMapper.mapArrayAsync(
-      orderHistory,
-      OrderHistory,
-      OrderHistoryDto,
-    );
-
-    return mappedOrderHistory;
-  }
-
-  async checkout(user: AuthPayload, data: CheckoutDto) {
-    let result;
-    switch (data.assetType) {
-      case AssetType.PRODUCT:
-        result = this.createProductBooking(user, data);
-        break;
-      case AssetType.EXPERIENCE:
-        result = this.createExperienceBooking(user.id, data);
-        break;
-      case AssetType.TRAINING:
-        result = this.createTrainingBooking(user.id, data);
-        break;
-    }
-    return result;
-  }
-
-  async checkAvailabilty(data: CheckAvailabilityDto) {
-    let result: CheckoutTotalDto;
-    switch (data.assetType) {
-      case AssetType.EXPERIENCE:
-        result = await this.checkExperienceAvailabilty(data);
-        break;
-      case AssetType.TRAINING:
-        result = await this.checkTrainingAvailabilty(data);
-        break;
-    }
-    if (
-      result &&
-      result.taxAmount + result.subTotal > Number(DEFAULTS.TRANSACTION_LIMIT)
-    ) {
-      throw new BadRequestException(
-        `Order amount exceeds transaction limit (₹ ${DEFAULTS.TRANSACTION_LIMIT}/-)`,
-      );
-    }
-    return result;
-  }
-
-  transformResult = (result: ProductSchedule[]): any[] => {
-    const transformedData: any[] = [];
-    result.forEach((schedule) => {
-      const foundProduct = transformedData.find(
-        (data) => data.id === schedule.productId,
-      );
-      if (foundProduct) {
-        foundProduct.schedules.push(schedule);
-      } else {
-        const product = { ...schedule.product, schedules: [schedule] };
-        transformedData.push(product);
-      }
-    });
-    return transformedData;
-  };
-
-  checkProductAvailability = (
-    data: CheckoutDto,
-    products: Product[],
-  ): boolean => {
-    const productCartItems = data.products;
-    const startDate = new Date(data.startDate);
-    const endDate = new Date(data.endDate);
-    let isAvailable = true;
-    for (let i = 0; i < productCartItems.length; i++) {
-      const product = products.find(
-        (product) => product.slug === productCartItems[i].slug,
-      );
-      if (!product) {
-        return false;
-      }
-    }
-    for (let i = 0; i < products.length; i++) {
-      const product = products[i];
-      const begin = addDays(startDate, -product.deliveryTime);
-      const end = addDays(endDate, product.turnAround);
-      const isFound = getDatesBetween(begin, end).every((date) => {
-        const schedule = product.schedule.find(
-          (sche) =>
-            new Date(sche.date).toDateString() ===
-              new Date(date).toDateString() &&
-            sche.status === ScheduleStatus.AVAILABLE &&
-            sche.bookedQuantity + productCartItems[i].quantity <=
-              product.quantity,
-        );
-        return !!schedule;
-      });
-      if (!isFound) {
-        return false;
-      }
-    }
-    return isAvailable;
-  };
-
-  private async createProductBooking(user: AuthPayload, data: CheckoutDto) {
-    const base = new BaseFilterDto<Product>();
-    base.relations = {
-      schedule: true,
-    };
-    base.where[
-      "schedule.date$gte(CAST($val AS DATE) - INTERVAL '1 day' * al.delivery_time)"
-    ] = data.startDate;
-    base.where[
-      "schedule.date$lte(CAST($val AS DATE) + INTERVAL '1 day' * al.turn_around)"
-    ] = data.endDate;
-    base.where['schedule.status'] = ScheduleStatus.AVAILABLE;
-    base.where['al.slug'] = data.products.map((product) => product.slug);
-    const result: Product[] = await this.productRepository
-      .advanceFilterBuilder(base)
-      .getMany();
-    const scheduleIdList = result.flatMap((product) =>
-      product.schedule.map((schedule) => schedule.id),
-    );
-    let isAvailable = this.checkProductAvailability(data, result);
-    if (isAvailable) {
-      const qubuilder = this.productScheduleRepository.repo
-        .createQueryBuilder('al')
-        .leftJoin('products', 'product', 'product.id = al.product_id')
-        .addSelect('product.slug', 'slug')
-        .where(`al.id IN(:...scheduleIds)`, {
-          scheduleIds: scheduleIdList,
-        })
-        .andWhere(
-          new Brackets((qb) => {
-            data.products.forEach((product) => {
-              const key = product.slug.replace(/-/g, '.');
-              console.log('key: ', key);
-              return qb.orWhere(
-                new Brackets((ib) => {
-                  ib.where(`product.slug = :${key}`, {
-                    [`${key}`]: product.slug,
-                  }).andWhere(
-                    `al.booked_quantity + :${key}.quantity > product.quantity`,
-                    { [`${key}.quantity`]: product.quantity },
-                  );
-                }),
-              );
-            });
-          }),
-        )
-        .select('COUNT(*)', 'count')
-        .addSelect(`:qy`, 'req')
-        .setParameter('qy', JSON.stringify(data.products));
-
-      let [query, params] = qubuilder.getQueryAndParameters();
-      const cte = `${query.replace(
-        'SELECT',
-        'update product_schedule set booked_quantity = booked_quantity + "inn"."quantity" from (WITH cte AS (SELECT',
-      )}) SELECT specs.quantity,count,"ps"."id" as "sid" from cte, json_to_recordset(JSON(cte.req)) AS specs(slug text, quantity integer)JOIN "products" "product" ON  "product"."slug" = "specs"."slug" Join "product_schedule" "ps" on "product"."id" = "ps"."product_id") as "inn" where product_schedule.id = "inn"."sid" AND "inn"."count" =0 AND  product_schedule.id IN(${scheduleIdList
-        .map((id) => "'" + id + "'")
-        .join(',')})`;
-      const query2 = await this.productScheduleRepository.repo.query(
-        cte,
-        params,
-      );
-      isAvailable = query2[1] > 0;
-    }
-    if (!isAvailable) {
-      throw new BadRequestException('Item(s) not available');
-    }
-    const productName =
-      result.length > 1 ? 'Multiple Products' : result[0].name;
-    const booking = new Booking(user.id, AssetType.PRODUCT, productName);
-    const bs = result.flatMap((product) =>
-      product.schedule.map((schedule) => {
-        const startDate = new Date(data.startDate);
-        const endDate = new Date(data.endDate);
-        const quantity = data.products.find(
-          (item) => item.slug === product.slug,
-        ).quantity;
-        const isFound = getDatesBetween(startDate, endDate).find(
-          (date) =>
-            new Date(schedule.date).toDateString() ===
-            new Date(date).toDateString(),
-        );
-        const dayPrice = isFound
-          ? Number(product.basePrice) //+ Number(schedule.addOnPrice)
-          : 0;
-        booking.total += dayPrice * quantity;
-        return new ProductBookingSchedule(schedule.id, dayPrice, quantity);
-      }),
-    );
-    booking.productBookingSchedule = bs;
-    const createdBooking = await this.bookingRepository.createWithAudit(
-      booking,
-      user.id,
-    );
-    const bookingResult = await this.bookingRepository.repo.save(
-      createdBooking,
-    );
-
-    return bookingResult;
-  }
-
-  async checkExperienceAvailabilty(
-    data: CheckAvailabilityDto,
-    schedule: ExperienceSchedule = null,
-    slotOption: ExperienceCustomSlot = null,
-    experience: Experience = null,
-  ): Promise<CheckoutTotalDto> {
-    if (!schedule) {
-      [schedule, slotOption, experience] = await Promise.all([
-        this.experienceScheduleRepository.findOne({
-          where: {
-            id: data.scheduleId,
-            experienceId: data.assetId,
-          },
-          select: {
-            id: true,
-            status: true,
-            experienceId: true,
-            startDate: true,
-            endDate: true,
-          },
-        }),
-        this.experienceCustomSlotRepository.findOne({
-          where: { id: data.slotId },
-          select: {
-            id: true,
-            status: true,
-            quantity: true,
-            bookedQuantity: true,
-            startTime: true,
-            endTime: true,
-            scheduleId: true,
-            isAllDay: true,
-            priceOptions: { id: true, isActive: true },
-          },
-          relations: { priceOptions: true },
-        }),
-        this.experienceRepository.findOne({
-          where: { id: data.assetId },
-          select: { id: true, status: true },
-        }),
-      ]);
-    }
-
-    const priceNotAvailable = data.options.some((option) =>
-      slotOption.priceOptions.find(
-        (po) => po.id === option.customPriceId && !po.isActive,
-      ),
-    );
-    const requiredQuantity = data.options.reduce(
-      (total, option) => total + option.quantity,
-      0,
-    );
-
-    if (
-      !schedule ||
-      schedule.status !== ScheduleStatus.AVAILABLE ||
-      !slotOption ||
-      slotOption.status !== ScheduleStatus.AVAILABLE ||
-      slotOption.quantity - slotOption.bookedQuantity < requiredQuantity ||
-      priceNotAvailable
-    ) {
-      throw new BadRequestException('Experience not available');
-    }
-
-    const startDateTime = moment(
-      `${schedule.startDate} ${slotOption.startTime}`,
-    ).toDate();
-    const startDate = moment(schedule.startDate).toDate().getTime();
-    const now = getNow();
-
-    if (
-      (now > startDateTime &&
-        !(slotOption.isAllDay && startDate === getToday().getTime())) ||
-      experience.status !== ListingStatus.PUBLISHED
-    ) {
-      throw new BadRequestException('Experience not available');
-    }
-
-    const customPriceIds = data.options.map((option) => option.customPriceId);
-
-    const [options, image] = await Promise.all([
-      this.experienceCustomPriceRepository.findAll({
-        where: { id: In(customPriceIds) },
-        select: {
-          id: true,
-          price: true,
-          priceOptionId: true,
-          priceOption: { name: true },
-        },
-        relations: { priceOption: true },
-        withDeleted: true,
-      }),
-      this.experienceImagesRepository.findOne({
-        where: { experienceId: schedule.experienceId, isPrimary: true },
-        select: {
-          id: true,
-          publicUrl: true,
-          experience: {
-            id: true,
-            name: true,
-            shortDescription: true,
-            companyId: true,
-            taxSlabId: true,
-            commission: true,
-            primaryLocation: { state: true },
-          },
-        },
-        relations: { experience: { primaryLocation: true } },
-      }),
-    ]);
-
-    data.options.forEach((opt) => {
-      const match = options.find((item) => item.id === opt.customPriceId);
-      opt.customPrice = match.price;
-      opt.name = match.priceOption.name;
-    });
-
-    const subTotal = data.options.reduce(
-      (total, option) => total + option.quantity * Number(option.customPrice),
-      0,
-    );
-    const { taxAmount, taxRate } = await this.calculateTaxAmount(
-      image.experience.taxSlabId,
-      subTotal,
-    );
-
-    const total: CheckoutTotalDto = {
-      name: image?.experience.name,
-      companyId: image.experience.companyId,
-      locationState: image.experience.primaryLocation.state,
-      taxSlabId: image.experience.taxSlabId,
-      commissionRate: percentageToRate(image.experience.commission),
-      primaryImageUrl: image.publicUrl,
-      shortDescription: image.experience.shortDescription,
-      subTotal: subTotal,
-      taxAmount: taxAmount,
-      taxRate: taxRate,
-      startDate: schedule.startDate,
-      endDate: schedule.endDate,
-      startTime: slotOption.startTime,
-      endTime: slotOption.endTime,
-      options: data.options,
-      totalQuantity: requiredQuantity,
-    };
-
-    await this.calculateBookingTotal(total);
-
-    return total;
-  }
-
-  async createExperienceBooking(userId: string, data: CheckoutDto) {
-    const [schedule, slotOption, experience, priceOptions] = await Promise.all([
-      this.experienceScheduleRepository.findOne({
-        where: {
-          id: data.scheduleId,
-          experienceId: data.assetId,
-        },
-        select: {
-          id: true,
-          status: true,
-          experienceId: true,
-          startDate: true,
-          endDate: true,
-        },
-      }),
-      this.experienceCustomSlotRepository.findOne({
-        where: { id: data.slotId },
-        select: {
-          id: true,
-          quantity: true,
-          status: true,
-          bookedQuantity: true,
-          startTime: true,
-          endTime: true,
-          scheduleId: true,
-          isAllDay: true,
-        },
-        lock: { mode: 'pessimistic_write' },
-      }),
-      this.experienceRepository.findOne({
-        where: { id: data.assetId },
-        select: {
-          id: true,
-          status: true,
-          isRefundable: true,
-          refundRemarks: true,
-          shortDescription: true,
-        },
-      }),
-      this.experienceCustomPriceRepository.findAll({
-        where: { slotId: data.slotId },
-        select: { id: true, isActive: true },
-      }),
-    ]);
-
-    slotOption.priceOptions = priceOptions;
-
-    const total = await this.checkExperienceAvailabilty(
-      data,
-      schedule,
-      slotOption,
-      experience,
-    );
-    if (!total) {
-      throw new BadRequestException('Experience not available');
-    }
-
-    // create booking
-    const booking = {
-      ...(await this.checkoutMapper.mapAsync(data, CheckoutDto, Booking)),
-      userId,
-      assetType: AssetType.EXPERIENCE,
-      assetName: total.name,
-      companyId: total.companyId,
-      total: total.subTotal + total.taxAmount,
-      netCommission:
-        total.subTotal * total.commissionRate * (1 + RATES.COMMISSION_TAX_RATE),
-      netPgFee:
-        (total.subTotal + total.taxAmount) *
-        RATES.PG_FEE_RATE *
-        (1 + RATES.PG_FEE_TAX_RATE),
-      createdById: userId,
-      invoiceDate: moment(
-        moment(schedule.endDate).valueOf() +
-          timeToMilliseconds(this.appConfigService.invoiceDuration, 'h'),
-      ).toDate(),
-      shortDescription: experience.shortDescription,
-    } as Booking;
-
-    // schedule.slotOptions = [slotOption];
-    // TODO: should we keep this commission tax rate in constants or database??
-    // TODO: add net pgFee later after order payment divided equally into all bookings
-
-    // create experience schedule and options
-    // create booking total
-    [
-      booking.experienceSchedule,
-      booking.experienceOptions,
-      booking.bookingTotal,
-    ] = await Promise.all([
-      this.checkoutMapper.mapAsync(
-        slotOption,
-        ExperienceCustomSlot,
-        BookingExperienceSchedule,
-      ),
-      this.checkoutMapper.mapArrayAsync(
-        data.options,
-        PriceOption,
-        BookingExperienceOption,
-      ),
-      this.bookingMapper.mapArrayAsync(
-        total.totals,
-        BookingTotalDto,
-        BookingTotal,
-      ),
-    ]);
-    booking.experienceSchedule.startDate = schedule.startDate;
-    booking.experienceSchedule.endDate = schedule.endDate;
-    booking.experienceSchedule.quantity = total.totalQuantity;
-    booking.refundRemarks = experience.isRefundable
-      ? experience.refundRemarks
-      : 'No Refunds will be issued for Cancellations.';
-
-    // Do in Parallel
-    // create booking refund policy
-    // create booking history
-    const [bookingRefundPolicies, bookingHistory] = await Promise.all([
-      this.createBookingRefundPolicy(
-        schedule.experienceId,
-        AssetType.EXPERIENCE,
-      ),
-      this.createBookingHistory(userId),
-    ]);
-
-    booking.refundPolicies = bookingRefundPolicies;
-    booking.history = [bookingHistory];
-
-    // create razorpay order
-    let paymentOrder: Orders.RazorpayOrder;
-    //TODO: add try catch block and admin notification
-    try {
-      paymentOrder = await this.razorpayService.createOrder(
-        booking.total,
-        booking.bookingNumber,
-      );
-    } catch (error) {
-      console.log('error', error);
-      throw new BadRequestException(
-        `Order failed - ${error?.error?.description ?? 'Something went wrong'}`,
-      );
-    }
-
-    // create order
-    const order = new Order();
-
-    order.pgOrderId = paymentOrder.id;
-    order.status = OrderStatusType.CREATED;
-    order.subTotal = total.subTotal;
-    order.taxAmount = total.taxAmount;
-    order.commissionAmount = total.subTotal * total.commissionRate;
-    order.total = total.subTotal + total.taxAmount;
-    order.netPgFee =
-      (total.subTotal + total.taxAmount) *
-      RATES.PG_FEE_RATE *
-      (1 + RATES.PG_FEE_TAX_RATE);
-    order.expireAt = moment(
-      getNow().valueOf() +
-        timeToMilliseconds(
-          SCHEMA_VALIDATIONS.ORDER_EXPIRY_DURATION.value,
-          SCHEMA_VALIDATIONS.ORDER_EXPIRY_DURATION.timeFormat as
-            | 'm'
-            | 'h'
-            | 'd',
-        ),
-    ).toDate();
-    order.bookings = [booking];
-
-    // TODO : Try to make maximum calls in parallel
-    // Save order
-    // Update Inventory --> slot booked quantity
-    // Remove User from Waitlist
-
-    const [orderResult] = await Promise.all([
-      this.orderRepository.save(order),
-      this.experienceCustomSlotRepository.increment(
-        { id: slotOption.id },
-        'bookedQuantity',
-        total.totalQuantity,
-      ),
-      this.experienceWaitlistRepository.deleteByCondition({
-        experienceSlotId: slotOption.id,
-        userId: userId,
-      }),
-    ]);
-
-    return {
-      bookingNumber: orderResult.bookings[0].bookingNumber,
-      pgOrderId: paymentOrder.id,
-      orderId: orderResult.id,
-      amount: paymentOrder.amount_due / 100,
-      expiresAt: order.expireAt,
-    };
-  }
-
-  async checkTrainingAvailabilty(
-    data: CheckAvailabilityDto,
-    schedule: TrainingSchedule = null,
-    slotOption: TrainingCustomSlot = null,
-    training: Training = null,
-  ): Promise<CheckoutTotalDto> {
-    if (!schedule) {
-      [schedule, slotOption, training] = await Promise.all([
-        this.trainingScheduleRepository.findOne({
-          where: {
-            id: data.scheduleId,
-            trainingId: data.assetId,
-          },
-          select: {
-            id: true,
-            status: true,
-            trainingId: true,
-            startDate: true,
-            endDate: true,
-          },
-        }),
-        this.trainingCustomSlotRepository.findOne({
-          where: { id: data.slotId },
-          select: {
-            id: true,
-            status: true,
-            quantity: true,
-            bookedQuantity: true,
-            startTime: true,
-            endTime: true,
-            scheduleId: true,
-            isAllDay: true,
-            priceOptions: { id: true, isActive: true },
-          },
-          relations: { priceOptions: true },
-        }),
-        this.trainingRepository.findOne({
-          where: { id: data.assetId },
-          select: { id: true, status: true },
-        }),
-      ]);
-    }
-
-    const priceNotAvailable = data.options.some((option) =>
-      slotOption.priceOptions.find(
-        (po) => po.id === option.customPriceId && !po.isActive,
-      ),
-    );
-    const requiredQuantity = data.options.reduce(
-      (total, option) => total + option.quantity,
-      0,
-    );
-
-    if (
-      !schedule ||
-      schedule.status !== ScheduleStatus.AVAILABLE ||
-      !slotOption ||
-      slotOption.status !== ScheduleStatus.AVAILABLE ||
-      slotOption.quantity - slotOption.bookedQuantity < requiredQuantity ||
-      priceNotAvailable
-    ) {
-      throw new BadRequestException('Training not available');
-    }
-
-    const startDateTime = moment(
-      `${schedule.startDate} ${slotOption.startTime}`,
-    ).toDate();
-    const startDate = moment(schedule.startDate).toDate().getTime();
-    const now = getNow();
-
-    if (
-      (now > startDateTime &&
-        !(slotOption.isAllDay && startDate === getToday().getTime())) ||
-      training.status !== ListingStatus.PUBLISHED
-    ) {
-      throw new BadRequestException('Training not available');
-    }
-
-    const customPriceIds = data.options.map((option) => option.customPriceId);
-
-    const [options, image] = await Promise.all([
-      this.trainingCustomPriceRepository.findAll({
-        where: { id: In(customPriceIds) },
-        select: {
-          id: true,
-          price: true,
-          priceOptionId: true,
-          priceOption: { name: true },
-        },
-        relations: { priceOption: true },
-        withDeleted: true,
-      }),
-      this.trainingImagesRepository.findOne({
-        where: { trainingId: schedule.trainingId, isPrimary: true },
-        select: {
-          id: true,
-          publicUrl: true,
-          training: {
-            id: true,
-            name: true,
-            shortDescription: true,
-            companyId: true,
-            taxSlabId: true,
-            commission: true,
-            primaryLocation: { state: true },
-          },
-        },
-        relations: { training: { primaryLocation: true } },
-      }),
-    ]);
-
-    data.options.forEach((opt) => {
-      const match = options.find((item) => item.id === opt.customPriceId);
-      opt.customPrice = match.price;
-      opt.name = match.priceOption.name;
-    });
-
-    const subTotal = data.options.reduce(
-      (total, option) => total + option.quantity * Number(option.customPrice),
-      0,
-    );
-    const { taxAmount, taxRate } = await this.calculateTaxAmount(
-      image.training.taxSlabId,
-      subTotal,
-    );
-
-    const total: CheckoutTotalDto = {
-      name: image?.training.name,
-      companyId: image.training.companyId,
-      locationState: image.training.primaryLocation.state,
-      taxSlabId: image.training.taxSlabId,
-      commissionRate: percentageToRate(image.training.commission),
-      primaryImageUrl: image.publicUrl,
-      shortDescription: image.training.shortDescription,
-      subTotal: subTotal,
-      taxAmount: taxAmount,
-      taxRate: taxRate,
-      startDate: schedule.startDate,
-      endDate: schedule.endDate,
-      startTime: slotOption.startTime,
-      endTime: slotOption.endTime,
-      options: data.options,
-      totalQuantity: requiredQuantity,
-    };
-
-    await this.calculateBookingTotal(total);
-
-    return total;
-  }
-
-  async createTrainingBooking(userId: string, data: CheckoutDto) {
-    const [schedule, slotOption, training, priceOptions] = await Promise.all([
-      this.trainingScheduleRepository.findOne({
-        where: {
-          id: data.scheduleId,
-          trainingId: data.assetId,
-        },
-        select: {
-          id: true,
-          status: true,
-          trainingId: true,
-          startDate: true,
-          endDate: true,
-        },
-      }),
-      this.trainingCustomSlotRepository.findOne({
-        where: { id: data.slotId },
-        select: {
-          id: true,
-          status: true,
-          quantity: true,
-          bookedQuantity: true,
-          startTime: true,
-          endTime: true,
-          scheduleId: true,
-          isAllDay: true,
-        },
-        lock: { mode: 'pessimistic_write' },
-      }),
-      this.trainingRepository.findOne({
-        where: { id: data.assetId },
-        select: {
-          id: true,
-          status: true,
-          isRefundable: true,
-          refundRemarks: true,
-          shortDescription: true,
-        },
-      }),
-      this.trainingCustomPriceRepository.findAll({
-        where: { slotId: data.slotId },
-        select: { id: true, isActive: true },
-      }),
-    ]);
-
-    slotOption.priceOptions = priceOptions;
-
-    const total = await this.checkTrainingAvailabilty(
-      data,
-      schedule,
-      slotOption,
-      training,
-    );
-    if (!total) {
-      throw new BadRequestException('Training not available');
-    }
-
-    // create booking
-    const booking = {
-      ...(await this.checkoutMapper.mapAsync(data, CheckoutDto, Booking)),
-      userId,
-      assetType: AssetType.TRAINING,
-      assetName: total.name,
-      companyId: total.companyId,
-      total: total.subTotal + total.taxAmount,
-      netCommission:
-        total.subTotal * total.commissionRate * (1 + RATES.COMMISSION_TAX_RATE),
-      netPgFee:
-        (total.subTotal + total.taxAmount) *
-        RATES.PG_FEE_RATE *
-        (1 + RATES.PG_FEE_TAX_RATE),
-      createdById: userId,
-      invoiceDate: moment(
-        moment(schedule.endDate).valueOf() +
-          timeToMilliseconds(this.appConfigService.invoiceDuration, 'h'),
-      ).toDate(),
-      shortDescription: training.shortDescription,
-    } as Booking;
-
-    // schedule.slotOptions = [slotOption];
-    // TODO: should we keep this commission tax rate in constants or database??
-    // TODO: add net pgFee later after order payment divided equally into all bookings
-
-    // create training schedule and options
-    // create booking total
-    [booking.trainingSchedule, booking.trainingOptions, booking.bookingTotal] =
-      await Promise.all([
-        this.checkoutMapper.mapAsync(
-          slotOption,
-          TrainingCustomSlot,
-          BookingTrainingSchedule,
-        ),
-        this.checkoutMapper.mapArrayAsync(
-          data.options,
-          PriceOption,
-          BookingTrainingOption,
-        ),
-        this.bookingMapper.mapArrayAsync(
-          total.totals,
-          BookingTotalDto,
-          BookingTotal,
-        ),
-      ]);
-    booking.trainingSchedule.startDate = schedule.startDate;
-    booking.trainingSchedule.endDate = schedule.endDate;
-    booking.trainingSchedule.quantity = total.totalQuantity;
-    booking.refundRemarks = training.isRefundable
-      ? training.refundRemarks
-      : 'No Refunds will be issued for Cancellations.';
-
-    // Do in Parallel
-    // create booking refund policy
-    // create booking history
-    const [bookingRefundPolicies, bookingHistory] = await Promise.all([
-      this.createBookingRefundPolicy(schedule.trainingId, AssetType.TRAINING),
-      this.createBookingHistory(userId),
-    ]);
-
-    booking.refundPolicies = bookingRefundPolicies;
-    booking.history = [bookingHistory];
-
-    // create razorpay order
-    let paymentOrder: Orders.RazorpayOrder;
-    //TODO: add try catch block and admin notification
-    try {
-      paymentOrder = await this.razorpayService.createOrder(
-        booking.total,
-        booking.bookingNumber,
-      );
-    } catch (error) {
-      console.log('error', error);
-      throw new BadRequestException(
-        `Order failed - ${error.error.description}`,
-      );
-    }
-
-    // create order
-    const order = new Order();
-
-    order.pgOrderId = paymentOrder.id;
-    order.status = OrderStatusType.CREATED;
-    order.subTotal = total.subTotal;
-    order.taxAmount = total.taxAmount;
-    order.commissionAmount = total.subTotal * total.commissionRate;
-    order.total = total.subTotal + total.taxAmount;
-    order.netPgFee =
-      (total.subTotal + total.taxAmount) *
-      RATES.PG_FEE_RATE *
-      (1 + RATES.PG_FEE_TAX_RATE);
-    order.expireAt = moment(
-      getNow().valueOf() +
-        timeToMilliseconds(
-          SCHEMA_VALIDATIONS.ORDER_EXPIRY_DURATION.value,
-          SCHEMA_VALIDATIONS.ORDER_EXPIRY_DURATION.timeFormat as
-            | 'm'
-            | 'h'
-            | 'd',
-        ),
-    ).toDate();
-    order.bookings = [booking];
-
-    // TODO : Try to make maximum calls in parallel
-    // Save Order
-    // Update Inventory --> slot booked quantity
-    // Remove User from Waitlist
-
-    const [orderResult] = await Promise.all([
-      this.orderRepository.save(order),
-      this.trainingCustomSlotRepository.increment(
-        { id: slotOption.id },
-        'bookedQuantity',
-        total.totalQuantity,
-      ),
-      this.trainingWaitlistRepository.deleteByCondition({
-        trainingSlotId: slotOption.id,
-        userId: userId,
-      }),
-    ]);
-
-    return {
-      bookingNumber: orderResult.bookings[0].bookingNumber,
-      pgOrderId: paymentOrder.id,
-      orderId: orderResult.id,
-      amount: paymentOrder.amount_due / 100,
-      expiresAt: order.expireAt,
-    };
-  }
-
-  async createBookingRefundPolicy(assetId: string, assetType: AssetType) {
-    let refundPolicies: AssetRefundPolicy[];
-    switch (assetType) {
-      case AssetType.EXPERIENCE:
-        refundPolicies = await this.experienceRefundPolicyRepository.findAll({
-          where: { experienceId: assetId },
-          select: {
-            value: true,
-            days: true,
-            hours: true,
-            order: true,
-            id: true,
-          },
-          order: { order: 'ASC' },
-        });
-        break;
-      case AssetType.TRAINING:
-        refundPolicies = await this.trainingRefundPolicyRepository.findAll({
-          where: { trainingId: assetId },
-          select: {
-            value: true,
-            days: true,
-            hours: true,
-            order: true,
-            id: true,
-          },
-          order: { order: 'ASC' },
-        });
-        break;
-    }
-
-    return refundPolicies.map((policy) => {
-      return {
-        value: policy.value,
-        days: policy.days,
-        hours: policy.hours,
-        order: policy.order,
-      } as BookingRefundPolicy;
-    });
-  }
-
-  async createBookingHistory(
-    userId: string,
-    status: BookingStatusType = BookingStatusType.PENDING,
-  ) {
-    const bookingStatus = await this.bookingStatusRepository.findOne({
-      where: { name: status },
-    });
-    return {
-      statusId: bookingStatus.id,
-      createdById: userId,
-    } as BookingHistory;
-  }
-
-  calculateTaxType(billFromState: string, billToState: string) {
-    if (billFromState.toLowerCase() === billToState.toLowerCase()) {
-      return [TaxType.CGST, TaxType.SGST];
-    }
-    return [TaxType.IGST];
-  }
-
-  async calculateTaxAmount(taxSlabId: string, subTotal: number) {
-    const taxSlab = await this.taxSlabRepository.findOne({
-      where: { id: taxSlabId },
-      select: { id: true, value: true },
-    });
-    return {
-      taxAmount: subTotal * taxSlab.value,
-      taxRate: taxSlab.value,
-    };
-  }
-
-  async calculateBookingTotal(total: CheckoutTotalDto) {
-    const bookingTotal = [
-      {
-        type: BookingTotalType.SUB_TOTAL,
-        description: 'Sub Total',
-        amount: total.subTotal,
-        billerId: total.companyId,
-      } as BookingTotalDto,
-      {
-        type: BookingTotalType.COMMISSION,
-        description: 'Commission',
-        rate: total.commissionRate,
-        amount: total.subTotal * total.commissionRate,
-        billerId: MAGUCHO.COMPANY_ID,
-      } as BookingTotalDto,
-      {
-        type: BookingTotalType.COMMISSION_TAX,
-        description: 'Commission Tax',
-        rate: RATES.COMMISSION_TAX_RATE,
-        amount:
-          total.subTotal * total.commissionRate * RATES.COMMISSION_TAX_RATE,
-        billerId: MAGUCHO.COMPANY_ID,
-      } as BookingTotalDto,
-      {
-        type: BookingTotalType.PG_FEE,
-        description: 'Payment Gateway Fee',
-        rate: RATES.PG_FEE_RATE,
-        amount: (total.subTotal + total.taxAmount) * RATES.PG_FEE_RATE,
-        billerId: MAGUCHO.COMPANY_ID,
-      } as BookingTotalDto,
-      {
-        type: BookingTotalType.PG_FEE_TAX,
-        description: 'Payment Gateway Fee Tax',
-        rate: RATES.PG_FEE_TAX_RATE,
-        amount:
-          (total.subTotal + total.taxAmount) *
-          RATES.PG_FEE_RATE *
-          RATES.PG_FEE_TAX_RATE,
-      } as BookingTotalDto,
-    ];
-
-    // calculate tax type
-
-    // 1. find company address from company id
-    const company = await this.companyRepository.findOne({
-      where: { id: total.companyId },
-      select: {
-        id: true,
-        gstNumber: true,
-        addresses: { id: true, state: true, isVerified: true },
-      },
-      relations: { addresses: true },
-    });
-    console.log('company: ', company);
-
-    let billFromState: string;
-    let billerId: string;
-    if (company.gstNumber) {
-      billFromState = company.addresses.find((addr) => addr.isVerified).state;
-      billerId = company.id;
-
-      // Add TCS in booking total
-      bookingTotal.push({
-        type: BookingTotalType.TCS,
-        description: 'Tax Collected at Source',
-        rate: RATES.TCS_RATE,
-        amount: total.subTotal * RATES.TCS_RATE,
-        billerId: MAGUCHO.COMPANY_ID,
-      } as BookingTotalDto);
-    } else {
-      // Use Magucho as biller
-      billFromState = MAGUCHO.STATE;
-      billerId = MAGUCHO.COMPANY_ID;
-    }
-
-    // 2. use asset location state for bill to state
-    const taxes = this.calculateTaxType(billFromState, total.locationState);
-
-    taxes.forEach((tax) => {
-      bookingTotal.push({
-        type: BookingTotalType.TAX,
-        description: tax,
-        rate: total.taxRate / taxes.length,
-        amount: total.taxAmount / taxes.length,
-        billerId: billerId,
-      } as BookingTotalDto);
-    });
-
-    total.totals = bookingTotal;
-  }
-
-  //Validate and update order/booking from webhook
-  async validateAndUpdateOrder(data: any, signature: string) {
-    try {
-      const isValid = this.razorpayService.validateWebhook(data, signature);
-      //if isValid is true update order and booking details
-      console.log(
-        `webhook request -> isValid: ${isValid} \n data: ${JSON.stringify(
-          data,
-        )}`,
-      );
-
-      if (!isValid) {
-        throw new BadRequestException('Invalid Signature');
-      }
-
-      const razorpayResponse: RazorPayResponseDto = data;
-
-      switch (razorpayResponse.event) {
-        case 'order.paid':
-          await this.updateOrderOnSuccess(
-            razorpayResponse.payload as RPSuccessOrderPayload,
-          );
-          break;
-        case 'payment.failed':
-          await this.updateOrderOnFailure(
-            razorpayResponse.payload as RPFailedPaymentPayload,
-          );
-          break;
-      }
-    } catch (error) {
-      console.log('Error in validateAndUpdateOrder: ', error);
-      throw new BadRequestException('something went wrong');
-    }
-  }
-
-  async updateOrderOnSuccess(payload: RPSuccessOrderPayload) {
-    const pgOrderId = payload.order.entity.id;
-
-    const order = await this.orderRepository.findOne({
-      where: { pgOrderId },
-      select: {
-        id: true,
-        status: true,
-        bookings: {
-          id: true,
-          bookingNumber: true,
-          userId: true,
-        },
-      },
-      relations: { bookings: true },
-    });
-
-    if (!order) {
-      return;
-    }
-
-    // 1. update order status
-    const updatedOrder = await this.orderRepository.update(
-      { pgOrderId },
-      {
-        status: OrderStatusType.PAID,
-        netPgFee: payload.payment.entity.fee,
-        paymentMethod: payload.payment.entity.method,
-      },
-    );
-
-    const orderId = order.id;
-
-    // 2. update booking status AND payment status
-    const updatedBooking = await this.bookingRepository.update(
-      { orderId },
-      {
-        status: BookingStatusType.CONFIRMED,
-        paymentStatus: PaymentStatusType.COMPLETED,
-        basePath: `user/${order.bookings[0].userId}/booking/`,
-        fileName: `${order.bookings[0].bookingNumber}.pdf`,
-      },
-    );
-
-    const orderHistory = new OrderHistory();
-
-    // 3. create booking history
-    orderHistory.bookingHistory = await this.createBookingHistory(
-      order.bookings[0].userId,
-      BookingStatusType.CONFIRMED,
-    );
-    orderHistory.bookingHistory.bookingId = order.bookings[0].id;
-
-    // 4. create order history
-    orderHistory.orderId = orderId;
-    orderHistory.pgPaymentId = payload.payment.entity.id;
-    orderHistory.status = OrderStatusType.PAID;
-    orderHistory.createdById = order.bookings[0].userId;
-    orderHistory.paymentAmount = payload.payment.entity.amount / 100;
-    orderHistory.metaData = getPartialObject(payload.payment.entity, [
-      'acquirer_data',
-      'method',
-      'bank',
-      'wallet',
-      'vpa',
-      'notes',
-      'fee',
-      'tax',
-    ]);
-
-    // 5. save order history and booking history
-    const orderHistoryResult = await this.orderHistoryRepository.save(
-      orderHistory,
-    );
-
-    // 6. Create Booking PDF
-    const pdf = await this.createBookingPdf(
-      order.bookings[0].id,
-      payload.payment.entity.method,
-    );
-
-    return;
-  }
-
-  async updateOrderOnFailure(payload: RPFailedPaymentPayload) {
-    const pgOrderId = payload.payment.entity.order_id;
-
-    const order = await this.orderRepository.findOne({
-      where: { pgOrderId },
-      select: {
-        id: true,
-        status: true,
-        bookings: {
-          id: true,
-          bookingNumber: true,
-          userId: true,
-        },
-      },
-      relations: { bookings: true },
-    });
-
-    if (!order) {
-      return;
-    }
-
-    // 1. update order status
-    const updatedOrder = await this.orderRepository.update(
-      { pgOrderId },
-      {
-        status: OrderStatusType.PAYMENT_FAILED,
-        paymentMethod: payload.payment.entity.method,
-      },
-    );
-
-    const orderId = order.id;
-
-    const orderHistory = new OrderHistory();
-
-    // 4. create order history
-    orderHistory.orderId = orderId;
-    orderHistory.pgPaymentId = payload.payment.entity.id;
-    orderHistory.status = OrderStatusType.PAYMENT_FAILED;
-    orderHistory.createdById = order.bookings[0].userId;
-    orderHistory.paymentAmount = payload.payment.entity.amount / 100;
-
-    orderHistory.metaData = getPartialObject(payload.payment.entity, [
-      'error_code',
-      'error_description',
-      'error_source',
-      'error_step',
-      'error_reason',
-      'refund_status',
-      'notes',
-    ]);
-
-    // 5. save order history and booking history
-    const orderHistoryResult = await this.orderHistoryRepository.save(
-      orderHistory,
-    );
-
-    return;
-  }
-
-  async createOrderAndBookingHistory(
-    order: Order,
-    bookingStatus: BookingStatusType,
-    orderStatus: OrderStatusType,
-    paymentAmount?: number,
-    pgPaymentId?: string,
-    metaData: any = {},
-  ) {
-    const orderHistory = new OrderHistory();
-
-    // 1. create booking history
-    orderHistory.bookingHistory = await this.createBookingHistory(
-      order.bookings[0].userId,
-      bookingStatus,
-    );
-    orderHistory.bookingHistory.bookingId = order.bookings[0].id;
-
-    // 2. create order history
-    orderHistory.orderId = order.id;
-    orderHistory.pgPaymentId = pgPaymentId;
-    orderHistory.status = orderStatus;
-    orderHistory.createdById = order.bookings[0].userId;
-    orderHistory.paymentAmount = paymentAmount;
-    orderHistory.metaData = metaData;
-
-    return orderHistory;
-  }
-
-  async updateOrderAndBookingStatus(
-    order: Order,
-    bookingStatus: BookingStatusType,
-    orderStatus: OrderStatusType,
-    paymentStatus?: PaymentStatusType,
-  ) {
-    // 1. update order status
-    const updatedOrder = await this.orderRepository.update(
-      { id: order.id },
-      { status: orderStatus },
-    );
-
-    // 2. update booking status
-    const updatedBooking = await this.bookingRepository.update(
-      { orderId: order.id },
-      { status: bookingStatus, paymentStatus: paymentStatus },
-    );
-  }
-
-  async cancelAllPendingOrders(data: SecretAuthDto) {
-    if (data.appSecret !== this.appConfigService.secret) {
-      throw new UnauthorizedException('Invalid request');
-    }
-    const process = await this.schedulerService.create(
-      new SchedularProcess(
-        SchedularProcessType.EXPIRE_PENDING_ORDERS,
-        'Expiring Pending Orders',
-      ),
-    );
-    console.log('Expiring Pending Orders - Process No:', process.processNumber);
-    // find all expired orders
-    let expiredOrders = await this.orderRepository.findAll({
+  //TODO:make it generic for all status
+  async getApprovedVerificationList(
+    companyId: string,
+  ): Promise<VerificationItemDto[]> {
+    const verificationList = await this.companyVerificationRepository.findAll({
       where: {
-        status: In([OrderStatusType.CREATED, OrderStatusType.PAYMENT_FAILED]),
-        expireAt: LessThan(getNow()),
+        companyId: companyId,
+        verificationStatus: VerificationStatus.APPROVED,
+        verificationType: Not(KycType.PHONE),
       },
-      select: {
-        id: true,
-        pgOrderId: true,
-        status: true,
-        bookings: {
-          id: true,
-          bookingNumber: true,
-          userId: true,
-          assetType: true,
-          assetId: true,
-        },
-      },
-      relations: { bookings: true },
+      select: { verificationType: true, idNumber: true },
     });
 
-    console.log('cancelAllPendingOrders: ', expiredOrders);
-    let updatedOrder;
-    let updatedBooking;
-    let description = '';
+    return await this.kycMapper.mapArrayAsync(
+      verificationList,
+      CompanyVerification,
+      VerificationItemDto,
+    );
+  }
 
-    try {
-      if (expiredOrders.length === 0) {
-        description = 'No Pending Orders to Expire';
-      } else {
-        description = `Expiring ${expiredOrders.length} Pending Orders`;
+  async getApprovedUserVerificationList(
+    userId: string,
+  ): Promise<VerificationItemDto[]> {
+    const verificationList = await this.userVerificationRepository.findAll({
+      where: {
+        userId: userId,
+        verificationStatus: VerificationStatus.APPROVED,
+        verificationType: Not(KycType.PHONE),
+      },
+      select: { verificationType: true, idNumber: true },
+    });
 
-        // Update all orders in Bulk
-        const pgOrderIds = expiredOrders.map((order) => order.pgOrderId);
-        const orderIds = expiredOrders.map((order) => order.id);
+    return await this.kycMapper.mapArrayAsync(
+      verificationList,
+      UserVerification,
+      VerificationItemDto,
+    );
+  }
 
-        // 1. update order status
-        updatedOrder = await this.orderRepository.update(
-          { pgOrderId: In(pgOrderIds) },
-          { status: OrderStatusType.EXPIRED },
-        );
+  async getValidationList(
+    companyId: string,
+  ): Promise<CompanyValidationListDto> {
+    if (!companyId) {
+      throw new BadRequestException('Please provide Company Id');
+    }
+    // const company = await this.companyService.find(companyId);
+    const company = await this.companyRepository.findOne({
+      select: {
+        id: true,
+        organizationType: true,
+        isAddressVerified: true,
+        isIdentityVerified: true,
+      },
+      where: {
+        id: companyId,
+      },
+    });
 
-        // 2. update booking status
-        updatedBooking = await this.bookingRepository.update(
-          { orderId: In(orderIds) },
-          { status: BookingStatusType.FAILED },
-        );
+    let itemsToVerifyAddress: ReadonlyArray<KycTypeInterface> = [];
+    let itemsToVerifyIdentity: ReadonlyArray<KycTypeInterface> = [];
+    const approvedVerificationList: VerificationItemDto[] =
+      await this.getApprovedVerificationList(companyId);
 
-        // filter expired orders with bookings
-        expiredOrders = expiredOrders.filter(
-          (order) => order.bookings.length > 0,
-        );
+    if (!company.isAddressVerified) {
+      itemsToVerifyAddress = getAllAddressProofType(company.organizationType);
+    }
 
-        // 3. Create Histories in bulk
-        const orderHistories = expiredOrders.map(async (order) => {
-          const orderHistory = await this.createOrderAndBookingHistory(
-            order,
-            BookingStatusType.FAILED,
-            OrderStatusType.EXPIRED,
+    if (!company.isIdentityVerified) {
+      itemsToVerifyIdentity = getAllIdentityProofType(company.organizationType);
+    }
+    return {
+      isIdentityVerified: company.isIdentityVerified,
+      isAddressVerified: company.isAddressVerified,
+      itemsToVerifyAddress,
+      itemsToVerifyIdentity,
+      approvedVerificationList,
+    };
+  }
+
+  async getUserValidationList(userId: string): Promise<UserValidationListDto> {
+    const user = await this.userService.findUser(userId);
+
+    let itemsToVerifyUser: ListItem<KycType>[] = [];
+    const approvedVerificationList: VerificationItemDto[] =
+      await this.getApprovedUserVerificationList(userId);
+
+    if (!user.isAddressVerified) {
+      itemsToVerifyUser = getUserKycProofType();
+    }
+
+    if (!user.isIdentityVerified) {
+      itemsToVerifyUser = getUserKycProofType();
+    }
+
+    return {
+      isKycVerified: user.isIdentityVerified && user.isAddressVerified,
+      itemsToVerifyUser,
+      approvedVerificationList,
+    };
+  }
+
+  async validate(
+    data: ValidateIdentityDto,
+    user: AuthPayload,
+    asset: KycAssetType,
+  ): Promise<any> {
+    switch (data.kycType) {
+      case KycType.AADHAAR: {
+        if (asset === KycAssetType.USER)
+          return await this.validateUserWithAdharCard(data, user);
+        return await this.validateWithAdharCard(data, user);
+      }
+      case KycType.PAN: {
+        return await this.validateWithPanCard(data, user);
+      }
+      case KycType.GST: {
+        return await this.validateWithGST(data, user);
+      }
+      case KycType.CIN: {
+        return await this.validateWithCin(data, user);
+      }
+      case KycType.PHONE: {
+        if (asset === KycAssetType.USER)
+          return await this.validateUserPhone(
+            data,
+            user,
+            user.id,
+            user.active_companyId,
           );
-          return orderHistory;
-        });
-
-        const awaitedOrderHistories = await Promise.all(orderHistories);
-        // 5. save order history and booking history
-        const orderHistoryResult = await this.orderHistoryRepository.repo.save(
-          awaitedOrderHistories,
-        );
-
-        // 6. Revert booked quantity
-        const bookings = expiredOrders.map((order) => order.bookings[0]);
-        const reverted = await this.bookingService.revertBookedQuantity(
-          bookings,
+        return await this.validatePhone(
+          data,
+          user,
+          user.id,
+          user.active_companyId,
         );
       }
-
-      await this.schedulerService.update(process.id, {
-        processStatus: SchedularProcessStatus.COMPLETED,
-        processDescription: description,
-        processDetails: JSON.stringify({ updatedOrder, updatedBooking }),
-      });
-    } catch (e) {
-      await this.schedulerService.update(process.id, {
-        processStatus: SchedularProcessStatus.FAILED,
-        error: e.message,
-        errorDetails: e.stack,
-      });
     }
-
-    return updatedOrder;
   }
 
-  async cancelOrder(id: string, user: AuthPayload) {
-    const order = await this.orderRepository.findOne({
-      where: { id },
-      select: {
-        id: true,
-        pgOrderId: true,
-        status: true,
-        bookings: {
-          id: true,
-          bookingNumber: true,
-          userId: true,
-          assetType: true,
-          assetId: true,
-          status: true,
-        },
-      },
-      relations: { bookings: true },
-    });
-
-    if (!order) {
-      return;
-    }
-
-    const bookings = await this.bookingRepository.findAll({
-      where: { orderId: id },
-      select: {
-        id: true,
-        status: true,
-        bookingNumber: true,
-        userId: true,
-        assetType: true,
-        assetId: true,
-      },
-      lock: { mode: 'pessimistic_write' },
-    });
-
-    order.bookings = bookings;
-
-    if (
-      !isBookingStatusAllowedForUpdate(
-        order.bookings[0].status,
-        BookingStatusType.FAILED,
-      )
-    ) {
-      throw new BadRequestException('Order cannot be cancelled');
-    }
-
-    // 1. update order status
-    // 2. update booking status
-    await this.updateOrderAndBookingStatus(
-      order,
-      BookingStatusType.FAILED,
-      OrderStatusType.FAILED,
-      PaymentStatusType.FAILED,
+  private async maxAttemptReached(
+    kycStep: KycStep,
+    kycType: KycType,
+    vendorEmail: string,
+  ) {
+    // Send Email
+    await EmailHelper.getInstance().sendKycMaxAttemptMail(
+      'MAX_ATTEMPTS',
+      kycStep,
+      kycType,
+      vendorEmail,
     );
-
-    // 3. create order history
-    // 4. create booking history
-    const orderHistory = await this.createOrderAndBookingHistory(
-      order,
-      BookingStatusType.FAILED,
-      OrderStatusType.FAILED,
+    throw new BadRequestException(
+      `Too many attempts! Contact support at <a href="mailto:${MAIL_CONFIG.supportEmail}">${MAIL_CONFIG.supportEmail}</a>`,
     );
-
-    // 5. save order history and booking history
-    const orderHistoryResult = await this.orderHistoryRepository.save(
-      orderHistory,
-    );
-
-    // 6. Revert booked quantity
-    await this.bookingService.revertBookedQuantity([order.bookings[0]]);
-    return;
   }
 
-  async createBookingPdf(bookingId: string, paymentMethod: string) {
-    const booking = await this.bookingRepository.findOne({
-      where: { id: bookingId },
+  private async validateWithAdharCard(
+    validateIdentityDto: ValidateIdentityDto,
+    user: AuthPayload,
+  ) {
+    const userId = user.id;
+    const companyId = user.active_companyId;
+    const company = await this.companyRepository.findOne({
       select: {
-        bookingTotal: {
-          id: true,
-          type: true,
-          description: true,
-          amount: true,
-          rate: true,
-        },
-        user: { email: true },
+        organizationType: true,
+        id: true,
+      },
+      where: {
+        id: companyId,
       },
       relations: {
-        bookingTotal: true,
-        refundPolicies: true,
-        user: true,
+        verifications: true,
       },
     });
 
-    const vendorEmail = await this.userService.findVendorEmailByCompanyId(
-      booking.companyId,
+    if (company.organizationType === OrganizationType.COMPANY_PARTNERSHIP)
+      throw new BadRequestException('You Cannot Verify Through Aadhar');
+
+    const companyVerification = company.verifications.find(
+      (ver) => ver.verificationType === KycType.AADHAAR,
     );
 
-    let asset: Experience | Training;
-    let bookingOptions: BookingOption[]; // Training or Experience Options
-
-    switch (booking.assetType) {
-      case AssetType.TRAINING:
-        [booking.trainingSchedule, bookingOptions, asset] = await Promise.all([
-          this.bookingTrainingScheduleRepository.findOne({
-            where: { bookingId: booking.id },
-          }),
-          this.bookingTrainingOptionRepository.findAll({
-            where: { bookingId: booking.id },
-          }),
-          this.trainingRepository.findOne({
-            where: { id: booking.assetId },
-            select: {
-              id: true,
-              name: true,
-              description: true,
-              bookingPrice: true,
-              locationList: true,
-              refundRemarks: true,
-              status: true,
-              isRefundable: true,
-              isMultiday: true,
-              duration: true,
-              documents: { id: true, docTitle: true, publicUrl: true },
-            },
-            relations: {
-              infoSections: true,
-              primaryLocation: true,
-              documents: true,
-            },
-            order: { infoSections: { order: 'ASC' } },
-          }),
-        ]);
-        break;
-
-      case AssetType.EXPERIENCE:
-        [booking.experienceSchedule, bookingOptions, asset] = await Promise.all(
-          [
-            this.bookingExperienceScheduleRepository.findOne({
-              where: { bookingId: booking.id },
-            }),
-            this.bookingExperienceOptionRepository.findAll({
-              where: { bookingId: booking.id },
-            }),
-            this.experienceRepository.findOne({
-              where: { id: booking.assetId },
-              select: {
-                id: true,
-                name: true,
-                description: true,
-                bookingPrice: true,
-                locationList: true,
-                refundRemarks: true,
-                status: true,
-                isRefundable: true,
-                isMultiday: true,
-                duration: true,
-                documents: { id: true, docTitle: true, publicUrl: true },
-              },
-              relations: {
-                infoSections: true,
-                primaryLocation: true,
-                documents: true,
-              },
-              order: { infoSections: { order: 'ASC' } },
-            }),
-          ],
+    // Step -1
+    if (validateIdentityDto.kycStep == KycStep.GENERATE_OTP) {
+      if (companyVerification?.count >= KYC.MAX_ATTEMPTS) {
+        await this.maxAttemptReached(
+          validateIdentityDto.kycStep,
+          validateIdentityDto.kycType,
+          user.email,
         );
-        break;
+      }
+      let response: AadharGenerateOtpResponseDto;
+      let message: string;
+      let isValidAadhaar: boolean = true;
+      try {
+        response = await this.signzyAppService.generateAadharOtp(
+          validateIdentityDto.idNumber,
+        );
+      } catch (error) {
+        console.log('Generate Aadhar Otp Error', error);
+        message =
+          error.response?.data?.message ??
+          error.response?.data?.error?.message ??
+          error.message;
+        isValidAadhaar = false;
+      }
+      const metadata = isValidAadhaar
+        ? await this.encryptionService.encryptMetadata(response, [
+            ['otpSentStatus', false],
+            ['isValidAadhaar', false],
+          ])
+        : { error: message };
+      if (!companyVerification) {
+        // Create company Verification Data
+        await this.createNewVerification(
+          companyId,
+          validateIdentityDto.idNumber,
+          KycType.AADHAAR,
+          KycStep.GENERATE_OTP,
+          isValidAadhaar
+            ? VerificationStatus.PENDING
+            : VerificationStatus.REJECTED,
+          metadata,
+          true,
+        );
+
+        return response;
+      } else {
+        await this.companyVerificationRepository.update(
+          { companyId: companyId, verificationType: KycType.AADHAAR },
+          {
+            count: companyVerification.count + 1,
+            verificationStatus: isValidAadhaar
+              ? VerificationStatus.PENDING
+              : VerificationStatus.REJECTED,
+            metaData: metadata,
+          },
+        );
+      }
+      if (!isValidAadhaar) throw new BadRequestException(message);
+      return { ...response, message: MESSAGE.OTP_SEND };
     }
 
-    // Convert startTime and endTime into 12hr format and add AM/PM
-    // TODO: Refactor this and bring in above switch case as general booking schedule
-    if (booking.trainingSchedule) {
-      booking.trainingSchedule.startTime = get12HourFormat(
-        booking.trainingSchedule?.startTime,
-      );
-      booking.trainingSchedule.endTime = get12HourFormat(
-        booking.trainingSchedule?.endTime,
-      );
-    }
-    if (booking.experienceSchedule) {
-      booking.experienceSchedule.startTime = get12HourFormat(
-        booking.experienceSchedule?.startTime,
-      );
-      booking.experienceSchedule.endTime = get12HourFormat(
-        booking.experienceSchedule?.endTime,
+    // Step -2
+    console.log('submit Aadhar OTP started');
+    let message: string;
+    let isAadhaarOtpVerified: boolean = true;
+    if (!companyVerification)
+      throw new BadRequestException('Generate OTP first');
+    if (companyVerification.verificationStep === KycStep.GENERATE_OTP)
+      companyVerification.count = 0;
+    if (companyVerification?.count >= KYC.MAX_ATTEMPTS) {
+      await this.maxAttemptReached(
+        validateIdentityDto.kycStep,
+        validateIdentityDto.kycType,
+        user.email,
       );
     }
-
-    // Filter booking totals, remove commission, pg fee and their taxes
-    // Then map rate to % wherever rate is not NaN
-    booking.bookingTotal = booking.bookingTotal
-      .filter(
-        (total) =>
-          total.type !== BookingTotalType.COMMISSION &&
-          total.type !== BookingTotalType.COMMISSION_TAX &&
-          total.type !== BookingTotalType.PG_FEE &&
-          total.type !== BookingTotalType.PG_FEE_TAX &&
-          total.type !== BookingTotalType.TCS,
-      )
-      .map((total) => {
-        if (!isNaN(total.rate)) {
-          total.rate = rateToPercentage(total.rate);
-        }
-        return total;
-      });
-
-    // Generate Booking HTML, PDF and Upload to S3 in Background
+    if (
+      companyVerification.verificationStatus === VerificationStatus.APPROVED
+    ) {
+      throw new BadRequestException('Already Verified and Approved');
+    }
+    let aadharDetailsResponse;
+    let userDetails;
     try {
-      const bookingPdf = this.generateBookingPdfAndUpload(
-        asset,
-        booking,
-        bookingOptions,
-        paymentMethod,
-        vendorEmail,
-      );
+      [aadharDetailsResponse, userDetails] = await Promise.all([
+        this.signzyAppService.submitAadharOtp(
+          validateIdentityDto.clientId,
+          validateIdentityDto.otp,
+        ),
+        this.userService.getUserInfo<UserInfoDto>(userId),
+      ]);
     } catch (error) {
-      console.log('Error while uploading Booking pdf', error);
+      message =
+        error.response?.data?.error?.status === 409
+          ? 'Invalid or Expired OTP'
+          : error.response?.data?.message ??
+            error.response?.data?.error?.message ??
+            error.message;
+      isAadhaarOtpVerified = false;
+    }
+
+    let result;
+    if (isAadhaarOtpVerified) {
+      result = await this.signzyAppService.validate(
+        userDetails,
+        aadharDetailsResponse,
+        [['fullname', 'full_name']],
+      );
+      if (!result?.isValidated) {
+        result.unmatched = ['Full Name'];
+      }
+    }
+
+    if (!result?.isValidated) {
+      await this.companyVerificationRepository.update(
+        { companyId: companyId, verificationType: KycType.AADHAAR },
+        {
+          count: companyVerification.count + 1,
+          verificationStatus: VerificationStatus.REJECTED,
+          verificationStep: KycStep.VALIDATE,
+        },
+      );
+      if (!isAadhaarOtpVerified) throw new BadRequestException(message);
+      return result;
+    }
+
+    // After Verified
+    const metadata = await this.encryptionService.encryptMetadata(
+      aadharDetailsResponse,
+      [['aadhaar_number', true]],
+    );
+
+    await this.companyVerificationRepository.update(
+      { companyId: companyId, verificationType: KycType.AADHAAR },
+      {
+        count: companyVerification.count + 1,
+        verificationStatus: VerificationStatus.APPROVED,
+        verificationStep: KycStep.VALIDATE,
+        metaData: metadata,
+      },
+    );
+
+    // Also update user verification and user status
+    const userVerification = await this.userVerificationRepository.findOne({
+      where: { userId: userId, verificationType: KycType.AADHAAR },
+    });
+    if (!userVerification) {
+      // Create user Verification Data
+      await this.createNewUserVerification(
+        userId,
+        companyVerification.idNumber,
+        KycType.AADHAAR,
+        KycStep.VALIDATE,
+        VerificationStatus.APPROVED,
+        metadata,
+      );
+    } else {
+      await this.userVerificationRepository.update(
+        { userId: userId, verificationType: KycType.AADHAAR },
+        {
+          count: userVerification.count + 1,
+          verificationStatus: VerificationStatus.APPROVED,
+          verificationStep: KycStep.VALIDATE,
+          metaData: metadata,
+        },
+      );
+    }
+
+    validateIdentityDto.companyId = companyId;
+    validateIdentityDto.userId = userId;
+
+    //update flags
+    let data: Record<string, any> = {};
+    data['address'] = await this.verifyAndUpdateCompanyIdentityStatus(
+      validateIdentityDto,
+      aadharDetailsResponse,
+      null,
+      true,
+    );
+
+    await this.verifyAndUpdateUserIdentityStatus(
+      validateIdentityDto,
+      aadharDetailsResponse,
+      true,
+      true,
+    );
+
+    // Send Email
+    await EmailHelper.getInstance().sendKycSuccessMail(
+      'SUCCESSFULL_KYC',
+      false,
+      validateIdentityDto.kycType,
+      'Address',
+      user.email,
+    );
+
+    return {
+      ...result,
+      data,
+      validates: [KycVerificationType.ADDRESS],
+      kycType: validateIdentityDto.kycType,
+      idNumber: maskIdNumber(companyVerification.idNumber),
+    };
+  }
+
+  private async validateWithPanCard(
+    validateIdentityDto: ValidateIdentityDto,
+    user: AuthPayload,
+  ) {
+    const companyId = user.active_companyId;
+    // Step-1
+    console.log('Pannumber verification started');
+
+    const verification = await this.companyVerificationRepository.findOne({
+      where: { companyId: companyId, verificationType: KycType.PAN },
+    });
+
+    if (verification?.count >= KYC.MAX_ATTEMPTS) {
+      await this.maxAttemptReached(
+        validateIdentityDto.kycStep,
+        validateIdentityDto.kycType,
+        user.email,
+      );
+    }
+    if (verification?.verificationStatus === VerificationStatus.APPROVED) {
+      throw new BadRequestException('Already Verified and Approved');
+    }
+
+    let result, panDetails: PanDetailsDto, company, userDetails;
+    company = await this.companyService.find(companyId);
+
+    if (
+      company.organizationType === OrganizationType.COMPANY_PARTNERSHIP &&
+      validateIdentityDto.idNumber[3].toLowerCase() === 'p'
+    ) {
+      throw new BadRequestException(
+        'Invalid Pan Type. Please provide Company Pan Number. You cannot verify through Individual Pan Number.',
+      );
+    } else if (validateIdentityDto.idNumber[3].toLowerCase() === 'p') {
+      [panDetails, userDetails] = await Promise.all([
+        this.signzyAppService.panDetails(validateIdentityDto.idNumber),
+        this.userService.getUserInfo<UserInfoDto>(user.id),
+      ]);
+
+      result = this.signzyAppService.validate(userDetails, panDetails, [
+        ['fullname', 'name'],
+      ]);
+      if (!result.isValidated) {
+        result.unmatched = ['Full Name'];
+      }
+    } else {
+      panDetails = await this.signzyAppService.panDetails(
+        validateIdentityDto.idNumber,
+      );
+
+      result = this.signzyAppService.validate(company, panDetails, [
+        ['name', 'name'],
+        // ['contactNumber', 'phone_number'],
+      ]);
+      if (!result.isValidated) {
+        result.unmatched = ['Company Name'];
+      }
+    }
+
+    if (!result.isValidated) {
+      if (!verification) {
+        // Create company Verification Data
+        await this.createNewVerification(
+          companyId,
+          validateIdentityDto.idNumber,
+          KycType.PAN,
+          KycStep.VALIDATE,
+          VerificationStatus.REJECTED,
+        );
+        await this.companyRepository.update(
+          { id: companyId },
+          { kycStatus: VerificationStatus.REJECTED },
+        );
+        return result;
+      }
+
+      await this.companyVerificationRepository.update(
+        { companyId: companyId, verificationType: KycType.PAN },
+        { count: verification.count + 1 },
+      );
+      return result;
+    }
+
+    // After Verified
+    // const gstByPan = await this.surepassService.gstByPan(
+    //   validateIdentityDto.idNumber,
+    // );
+    // if (gstByPan.gstin_list.length > 0) panDetails.hasGst = true;
+
+    const metadata = await this.encryptionService.encryptMetadata(panDetails, [
+      ['lastUpdatedOn', false],
+      ['number', true],
+    ]);
+
+    if (!verification) {
+      // Create company Verification Data
+      await this.createNewVerification(
+        companyId,
+        validateIdentityDto.idNumber,
+        KycType.PAN,
+        KycStep.VALIDATE,
+        VerificationStatus.APPROVED,
+        metadata,
+      );
+    } else {
+      await this.companyVerificationRepository.update(
+        { companyId: companyId, verificationType: KycType.PAN },
+        {
+          count: verification.count + 1,
+          verificationStatus: VerificationStatus.APPROVED,
+          metaData: metadata,
+        },
+      );
+    }
+
+    validateIdentityDto.companyId = companyId;
+    validateIdentityDto.userId = user.id;
+
+    //update flags
+    await this.verifyAndUpdateCompanyIdentityStatus(
+      validateIdentityDto,
+      panDetails,
+      true,
+    );
+
+    // Send Success Mail
+    await EmailHelper.getInstance().sendKycSuccessMail(
+      'SUCCESSFULL_KYC',
+      false,
+      validateIdentityDto.kycType,
+      'Identity',
+      user.email,
+    );
+    return {
+      ...result,
+      validates: [KycVerificationType.IDENTITY],
+      kycType: validateIdentityDto.kycType,
+      idNumber: maskIdNumber(validateIdentityDto.idNumber),
+    };
+  }
+
+  private async validateWithGST(
+    validateIdentityDto: ValidateIdentityDto,
+    user: AuthPayload,
+  ) {
+    const companyId = user.active_companyId;
+    const company = await this.companyRepository.findOne({
+      select: {
+        organizationType: true,
+        id: true,
+        name: true,
+      },
+      where: {
+        id: companyId,
+      },
+      relations: {
+        verifications: true,
+      },
+    });
+
+    if (company.organizationType === OrganizationType.INDIVIDUAL)
+      throw new BadRequestException('You Cannot Verify Through Gst');
+
+    const verification = company.verifications.find(
+      (ver) => ver.verificationType === KycType.GST,
+    );
+
+    // Step-1
+    console.log('GST Verifictaion started');
+
+    if (verification?.count >= KYC.MAX_ATTEMPTS) {
+      await this.maxAttemptReached(
+        validateIdentityDto.kycStep,
+        validateIdentityDto.kycType,
+        user.email,
+      );
+    }
+    if (
+      verification &&
+      verification.verificationStatus === VerificationStatus.APPROVED
+    ) {
+      throw new BadRequestException('Already Verified and Approved');
+    }
+
+    const gstDetails = await this.signzyAppService.gstDetails(
+      validateIdentityDto.idNumber,
+    );
+
+    console.log('gstDetails', gstDetails);
+
+    const tradeNameMatch = this.signzyAppService.validate(
+      company,
+      gstDetails.gstnDetailed,
+      [['name', 'tradeNameOfBusiness']],
+    );
+    const legalNameMatch = this.signzyAppService.validate(
+      company,
+      gstDetails.gstnDetailed,
+      [['name', 'legalNameOfBusiness']],
+    );
+    const result = tradeNameMatch.isValidated ? tradeNameMatch : legalNameMatch;
+
+    if (!result.isValidated) {
+      await this.companyVerificationRepository.update(
+        { companyId: companyId, verificationType: KycType.GST },
+        {
+          count: (verification?.count ?? 0) + 1,
+          verificationStatus: VerificationStatus.REJECTED,
+          verificationStep: KycStep.VALIDATE,
+        },
+      );
+      result.unmatched = ['Company Name'];
+      return result;
+    }
+
+    // After Verified
+    const metadata = await this.encryptionService.encryptMetadata(
+      gstDetails.gstnDetailed,
+      [
+        ['gstinStatus', false],
+        ['constitutionOfBusiness', false],
+      ],
+    );
+
+    if (!verification) {
+      // Create company Verification Data
+      await this.createNewVerification(
+        companyId,
+        validateIdentityDto.idNumber,
+        KycType.GST,
+        KycStep.VALIDATE,
+        VerificationStatus.APPROVED,
+        metadata,
+      );
+    } else {
+      await this.companyVerificationRepository.update(
+        { companyId: companyId, verificationType: KycType.GST },
+        {
+          count: verification.count + 1,
+          verificationStatus: VerificationStatus.APPROVED,
+          metaData: metadata,
+        },
+      );
+    }
+
+    validateIdentityDto.companyId = companyId;
+    validateIdentityDto.userId = user.id;
+
+    var data: Record<string, any> = {};
+    //update flags
+    data['address'] = await this.verifyAndUpdateCompanyIdentityStatus(
+      validateIdentityDto,
+      gstDetails,
+      null,
+      true,
+    );
+
+    try {
+      await EmailHelper.getInstance().sendKycSuccessMail(
+        'SUCCESSFULL_KYC',
+        false,
+        validateIdentityDto.kycType,
+        'Address',
+        user.email,
+      );
+    } catch (e) {
+      console.log('mail not sent', e);
+    }
+
+    return {
+      ...result,
+      data,
+      validates: [KycVerificationType.ADDRESS],
+      KycType: validateIdentityDto.kycType,
+      idNumber: maskIdNumber(validateIdentityDto.idNumber),
+    };
+  }
+
+  private async validateWithCin(
+    validateIdentityDto: ValidateIdentityDto,
+    user: AuthPayload,
+  ) {
+    const companyId = user.active_companyId;
+    const company = await this.companyRepository.findOne({
+      select: {
+        organizationType: true,
+        id: true,
+        name: true,
+      },
+      where: {
+        id: companyId,
+      },
+      relations: {
+        verifications: true,
+      },
+    });
+
+    console.log(company);
+
+    if (company.organizationType === OrganizationType.INDIVIDUAL)
+      throw new BadRequestException('You Cannot Verify Through Cin');
+
+    const verification = company.verifications.find(
+      (ver) => ver.verificationType === KycType.CIN,
+    );
+
+    // Step-1
+    console.log('CIN verification started');
+
+    if (verification?.count >= KYC.MAX_ATTEMPTS) {
+      await this.maxAttemptReached(
+        validateIdentityDto.kycStep,
+        validateIdentityDto.kycType,
+        user.email,
+      );
+    }
+    if (verification?.verificationStatus === VerificationStatus.APPROVED) {
+      throw new BadRequestException('Already Verified and Approved');
+    }
+
+    const cinDetails = await this.signzyTechService.cinCompanyDetails(
+      validateIdentityDto.idNumber,
+    );
+
+    console.log('cinDetails', cinDetails);
+
+    var result = this.signzyTechService.validate(company, cinDetails, [
+      ['name', 'companyName'],
+    ]);
+
+    if (!result.isValidated) {
+      if (!verification) {
+        // Create company Verification Data
+        await this.createNewVerification(
+          companyId,
+          validateIdentityDto.idNumber,
+          KycType.CIN,
+          KycStep.VALIDATE,
+          VerificationStatus.REJECTED,
+        );
+        return result;
+      }
+
+      await this.companyVerificationRepository.update(
+        { companyId: companyId, verificationType: KycType.CIN },
+        { count: verification.count + 1 },
+      );
+      return result;
+    }
+
+    const metadata = await this.encryptionService.encryptMetadata(cinDetails, [
+      ['splitAddress', true],
+      ['companyType', false],
+      ['cin', true],
+    ]);
+    // After Verified
+    if (!verification) {
+      // Create company Verification Data
+      await this.createNewVerification(
+        companyId,
+        validateIdentityDto.idNumber,
+        KycType.CIN,
+        KycStep.VALIDATE,
+        VerificationStatus.APPROVED,
+        metadata,
+      );
+    } else {
+      await this.companyVerificationRepository.update(
+        { companyId: companyId, verificationType: KycType.CIN },
+        {
+          count: verification.count + 1,
+          verificationStatus: VerificationStatus.APPROVED,
+          metaData: metadata,
+        },
+      );
+    }
+
+    validateIdentityDto.companyId = companyId;
+    validateIdentityDto.userId = user.id;
+    var data: Record<string, any> = {};
+    //update flags
+    data['address'] = await this.verifyAndUpdateCompanyIdentityStatus(
+      validateIdentityDto,
+      cinDetails,
+      null,
+      true,
+    );
+
+    try {
+      EmailHelper.getInstance().sendKycSuccessMail(
+        'SUCCESSFULL_KYC',
+        false,
+        validateIdentityDto.kycType,
+        'Address',
+        user.email,
+      );
+    } catch (e) {
+      console.log('mail not sent', e);
+    }
+
+    return {
+      ...result,
+      data,
+      validates: [KycVerificationType.ADDRESS],
+      kycType: validateIdentityDto.kycType,
+      idNumber: maskIdNumber(validateIdentityDto.idNumber),
+    };
+  }
+
+  private async validatePhone(
+    validateIdentityDto: ValidateIdentityDto,
+    user: AuthPayload,
+    userId: string,
+    companyId: string,
+  ) {
+    let companyVerification = await this.companyVerificationRepository.findOne({
+      where: { companyId: companyId, verificationType: KycType.PHONE },
+    });
+
+    // Step -1
+    if (validateIdentityDto.kycStep == KycStep.GENERATE_OTP) {
+      //TODO: To be finalized
+      const indianPhone = `91${validateIdentityDto.idNumber}`;
+      if (companyVerification?.count >= KYC.MAX_ATTEMPTS) {
+        await this.maxAttemptReached(
+          validateIdentityDto.kycStep,
+          validateIdentityDto.kycType,
+          user.email,
+        );
+      }
+
+      const response = this.generateOtpAndTimestamp();
+
+      const textlocalResponse = await this.sendOtp(indianPhone, response.otp);
+
+      if (textlocalResponse.status != 'success') {
+        throw new InternalServerErrorException('Failed to send OTP.');
+      }
+      const metadata = await this.encryptionService.encryptMetadata(response, [
+        ['otp', false],
+        ['timestamp', false],
+      ]);
+      if (!companyVerification) {
+        // Create company Verification Data
+        companyVerification = await this.createNewVerification(
+          companyId,
+          indianPhone,
+          KycType.PHONE,
+          KycStep.GENERATE_OTP,
+          VerificationStatus.PENDING,
+          metadata,
+        );
+      }
+
+      await this.companyVerificationRepository.update(
+        { companyId: companyId, verificationType: KycType.PHONE },
+        {
+          count: (companyVerification?.count ?? 0) + 1,
+          metaData: metadata,
+          verificationStep: KycStep.GENERATE_OTP,
+          verificationStatus: VerificationStatus.PENDING,
+          idNumber: indianPhone,
+        },
+      );
+      return `${MESSAGE.OTP_SEND}`; //${this.appConfigService.env === 'production' ? '' : ' ' + response.otp}
+    }
+
+    // Step -2
+    console.log('submit phone otp started');
+
+    if (!companyVerification)
+      throw new BadRequestException('Generate OTP first');
+    if (companyVerification.verificationStep === KycStep.GENERATE_OTP)
+      companyVerification.count = 0;
+    if (companyVerification?.count >= KYC.MAX_ATTEMPTS) {
+      await this.maxAttemptReached(
+        validateIdentityDto.kycStep,
+        validateIdentityDto.kycType,
+        user.email,
+      );
+    }
+
+    const isValidated = this.validateOtp(
+      validateIdentityDto.otp,
+      companyVerification.metaData,
+    );
+
+    if (!isValidated) {
+      await this.companyVerificationRepository.update(
+        { companyId: companyId, verificationType: KycType.PHONE },
+        {
+          count: companyVerification.count + 1,
+          verificationStatus: VerificationStatus.FAILED,
+          verificationStep: KycStep.VALIDATE,
+        },
+      );
+      throw new BadRequestException(MESSAGE.INVALID_OTP);
+    }
+
+    // After Verified
+    await this.companyVerificationRepository.update(
+      { companyId: companyId, verificationType: KycType.PHONE },
+      {
+        count: companyVerification.count + 1,
+        verificationStatus: VerificationStatus.APPROVED,
+        verificationStep: KycStep.VALIDATE,
+      },
+    );
+
+    validateIdentityDto.companyId = companyId;
+    validateIdentityDto.userId = userId;
+    //TODO: Fix country code constant
+    validateIdentityDto.idNumber = `+${companyVerification.idNumber}`;
+
+    //update flags
+    await this.verifyAndUpdateCompanyIdentityStatus(
+      validateIdentityDto,
+      null,
+      null,
+      null,
+      true,
+    );
+
+    // Send Email
+    await EmailHelper.getInstance().sendKycSuccessMail(
+      'SUCCESSFULL_KYC',
+      false,
+      validateIdentityDto.kycType,
+      'Contact Number',
+      user.email,
+    );
+
+    return {
+      isValidated,
+      kycType: validateIdentityDto.kycType,
+      idNumber: validateIdentityDto.idNumber,
+    };
+  }
+
+  private async validateUserWithAdharCard(
+    validateIdentityDto: ValidateIdentityDto,
+    user: AuthPayload,
+  ) {
+    const userId = user.id;
+    const companyId = user.active_companyId;
+    const userVerification = await this.userVerificationRepository.findOne({
+      where: { userId: userId, verificationType: KycType.AADHAAR },
+    });
+    const updates = new UpdateUserDto();
+    // Step -1
+    if (validateIdentityDto.kycStep == KycStep.GENERATE_OTP) {
+      if (userVerification?.count >= KYC.MAX_ATTEMPTS) {
+        await this.maxAttemptReached(
+          validateIdentityDto.kycStep,
+          validateIdentityDto.kycType,
+          user.email,
+        );
+      }
+      updates.kycStatus = VerificationStatus.PENDING;
+      let response: AadharGenerateOtpResponseDto;
+      let message: string;
+      let isValidAadhaar: boolean = true;
+
+      try {
+        response = await this.signzyAppService.generateAadharOtp(
+          validateIdentityDto.idNumber,
+        );
+      } catch (error) {
+        console.log('Generate Aadhar Otp Error', error);
+        message =
+          error.response?.data?.message ??
+          error.response?.data?.error?.message ??
+          error.message;
+        isValidAadhaar = false;
+      }
+
+      if (!userVerification) {
+        const metadata = isValidAadhaar
+          ? await this.encryptionService.encryptMetadata(response, [
+              ['otpSentStatus', false],
+              ['isValidAadhaar', false],
+            ])
+          : { error: message };
+
+        // Create user Verification Data
+        await this.createNewUserVerification(
+          userId,
+          validateIdentityDto.idNumber,
+          KycType.AADHAAR,
+          KycStep.GENERATE_OTP,
+          isValidAadhaar
+            ? VerificationStatus.PENDING
+            : VerificationStatus.REJECTED,
+          metadata,
+          true,
+        );
+      } else {
+        await this.userVerificationRepository.update(
+          { userId: userId, verificationType: KycType.AADHAAR },
+          {
+            count: userVerification.count + 1,
+            verificationStatus: isValidAadhaar
+              ? VerificationStatus.PENDING
+              : VerificationStatus.REJECTED,
+          },
+        );
+      }
+
+      await this.userService.update({ id: userId }, updates, userId);
+      if (!isValidAadhaar) throw new BadRequestException(message);
+
+      return { ...response, message: MESSAGE.OTP_SEND };
+    }
+
+    // Step -2
+    console.log('submit Aadhar otp started');
+    let message: string;
+    let isAadhaarOtpVerified: boolean = true;
+    if (!userVerification) throw new BadRequestException('Generate OTP first');
+    if (userVerification.verificationStep === KycStep.GENERATE_OTP)
+      userVerification.count = 0;
+    if (userVerification?.count >= KYC.MAX_ATTEMPTS) {
+      await this.maxAttemptReached(
+        validateIdentityDto.kycStep,
+        validateIdentityDto.kycType,
+        user.email,
+      );
+    }
+    if (userVerification.verificationStatus === VerificationStatus.APPROVED) {
+      throw new BadRequestException('Already Verified and Approved');
+    }
+    let aadharDetailsResponse;
+    let userDetails;
+    let metadata;
+    try {
+      [aadharDetailsResponse, userDetails] = await Promise.all([
+        this.signzyAppService.submitAadharOtp(
+          validateIdentityDto.clientId,
+          validateIdentityDto.otp,
+        ),
+        this.userService.getUserInfo<UserInfoDto>(userId),
+      ]);
+    } catch (error) {
+      message =
+        error.response?.data?.message ??
+        error.response?.data?.error?.message ??
+        error.message;
+      isAadhaarOtpVerified = false;
+    }
+
+    let result;
+    if (isAadhaarOtpVerified) {
+      result = await this.signzyAppService.validate(
+        userDetails,
+        aadharDetailsResponse,
+        [['fullname', 'full_name']],
+      );
+    }
+
+    if (!result?.isValidated) {
+      await this.userVerificationRepository.update(
+        { userId: userId, verificationType: KycType.AADHAAR },
+        {
+          count: userVerification.count + 1,
+          verificationStatus: VerificationStatus.REJECTED,
+          verificationStep: KycStep.VALIDATE,
+        },
+      );
+
+      updates.kycStatus = VerificationStatus.REJECTED;
+      await this.userService.update({ id: userId }, updates, userId);
+      if (!isAadhaarOtpVerified) throw new BadRequestException(message);
+
+      result.unmatched = ['Full Name'];
+      return { ...result, message: MESSAGE.VERIFICATION_FAILED };
+    } else {
+      // After Verified
+      metadata = await this.encryptionService.encryptMetadata(
+        aadharDetailsResponse,
+        [['aadhaar_number', true]],
+      );
+      await this.userVerificationRepository.update(
+        { userId: userId, verificationType: KycType.AADHAAR },
+        {
+          count: userVerification.count + 1,
+          verificationStatus: VerificationStatus.APPROVED,
+          verificationStep: KycStep.VALIDATE,
+          metaData: metadata,
+        },
+      );
+    }
+
+    validateIdentityDto.companyId = companyId;
+    validateIdentityDto.userId = userId;
+
+    //update flags
+    let data: Record<string, any> = {};
+    data['address'] = await this.verifyAndUpdateUserIdentityStatus(
+      validateIdentityDto,
+      aadharDetailsResponse,
+      true,
+      true,
+    );
+
+    // Send Email
+    await EmailHelper.getInstance().sendKycSuccessMail(
+      'SUCCESSFULL_KYC',
+      false,
+      validateIdentityDto.kycType,
+      'Address',
+      user.email,
+    );
+
+    return {
+      ...result,
+      data,
+      validates: [KycVerificationType.ADDRESS],
+      kycType: validateIdentityDto.kycType,
+      idNumber: maskIdNumber(userVerification.idNumber),
+    };
+  }
+
+  private async validateUserPhone(
+    validateIdentityDto: ValidateIdentityDto,
+    user: AuthPayload,
+    userId: string,
+    companyId: string,
+  ) {
+    let userVerification = await this.userVerificationRepository.findOne({
+      where: { userId: userId, verificationType: KycType.PHONE },
+    });
+
+    // Step -1
+    if (validateIdentityDto.kycStep == KycStep.GENERATE_OTP) {
+      //TODO: To be finalized
+      const indianPhone = `91${validateIdentityDto.idNumber}`;
+      if (userVerification?.count >= KYC.MAX_ATTEMPTS) {
+        await this.maxAttemptReached(
+          validateIdentityDto.kycStep,
+          validateIdentityDto.kycType,
+          user.email,
+        );
+      }
+      const response = this.generateOtpAndTimestamp();
+
+      const textlocalResponse = await this.sendOtp(indianPhone, response.otp);
+
+      const metadata = await this.encryptionService.encryptMetadata(response, [
+        ['otp', false],
+        ['timestamp', false],
+      ]);
+      if (!userVerification) {
+        // Create user Verification Data
+        userVerification = await this.createNewUserVerification(
+          userId,
+          indianPhone,
+          KycType.PHONE,
+          KycStep.GENERATE_OTP,
+          VerificationStatus.PENDING,
+          metadata,
+        );
+      }
+
+      const updateResult = await this.userVerificationRepository.update(
+        {
+          userId: userId,
+          verificationType: KycType.PHONE,
+        },
+        {
+          idNumber: indianPhone,
+          count: (userVerification?.count ?? 0) + 1,
+          metaData: metadata,
+          verificationStep: KycStep.GENERATE_OTP,
+          verificationStatus: VerificationStatus.PENDING,
+        },
+      );
+      return `${MESSAGE.OTP_SEND}`; //${this.appConfigService.env === 'production' ? '' : ' ' + response.otp}`;
+    }
+
+    // Step -2
+    console.log('submit phone otp started');
+
+    if (!userVerification) throw new BadRequestException('Generate OTP first');
+    if (userVerification.verificationStep === KycStep.GENERATE_OTP)
+      userVerification.count = 0;
+    if (userVerification?.count >= KYC.MAX_ATTEMPTS) {
+      await this.maxAttemptReached(
+        validateIdentityDto.kycStep,
+        validateIdentityDto.kycType,
+        user.email,
+      );
+    }
+
+    const isValidated = this.validateOtp(
+      validateIdentityDto.otp,
+      userVerification.metaData,
+    );
+
+    if (!isValidated) {
+      await this.userVerificationRepository.update(
+        { userId: userId, verificationType: KycType.PHONE },
+        {
+          count: userVerification.count + 1,
+          verificationStatus: VerificationStatus.FAILED,
+          verificationStep: KycStep.VALIDATE,
+        },
+      );
+      throw new BadRequestException(MESSAGE.INVALID_OTP);
+    }
+
+    // After Verified
+    await this.userVerificationRepository.update(
+      { userId: userId, verificationType: KycType.PHONE },
+      {
+        count: userVerification.count + 1,
+        verificationStatus: VerificationStatus.APPROVED,
+        verificationStep: KycStep.VALIDATE,
+      },
+    );
+
+    validateIdentityDto.companyId = companyId;
+    validateIdentityDto.userId = userId;
+    //TODO: Fix country code constant
+    validateIdentityDto.idNumber = `+${userVerification.idNumber}`;
+
+    //update flags
+    await this.verifyAndUpdateUserIdentityStatus(
+      validateIdentityDto,
+      null,
+      null,
+      null,
+      true,
+    );
+
+    // Send Email
+    await EmailHelper.getInstance().sendKycSuccessMail(
+      'SUCCESSFULL_KYC',
+      false,
+      validateIdentityDto.kycType,
+      'Contact Number',
+      user.email,
+    );
+
+    return {
+      isValidated,
+      kycType: validateIdentityDto.kycType,
+      idNumber: validateIdentityDto.idNumber,
+    };
+  }
+
+  private async verifyAndUpdateCompanyIdentityStatus(
+    validateIdentityDto: ValidateIdentityDto,
+    data: any,
+    isIdentityVerified?: boolean,
+    isAddressVerified?: boolean,
+    isPhoneVerified?: boolean,
+  ) {
+    const updates = new CreateCompanyDto();
+    let addressDto: AddressDto;
+
+    // TODO: This function should do only one task.
+    //       Logic of adding address should be moved out from here.
+
+    if (isAddressVerified) {
+      //map data to AddressDto
+      addressDto = await this.mapSurepassData(validateIdentityDto, data);
+      console.log('address after map', addressDto);
+      addressDto.isVerified = true;
+      // addressDto.addressOwnerId = validateIdentityDto.companyId;
+
+      //Add company address
+      updates.addresses = [addressDto];
+      if (validateIdentityDto.kycType === KycType.GST) {
+        updates.gstNumber = validateIdentityDto.idNumber;
+      }
+
+      updates.isAddressVerified = true;
+      updates.kycStatus = VerificationStatus.APPROVED;
+    }
+
+    //Update company validate flag
+    // TODO: use updateCompanyValidateFlags function later
+    if (isIdentityVerified) {
+      updates.isIdentityVerified = true;
+      updates.kycStatus = VerificationStatus.PENDING;
+      if (validateIdentityDto.kycType === KycType.PAN) {
+        updates.panNumber = validateIdentityDto.idNumber;
+      }
+    }
+    if (isPhoneVerified) {
+      updates.countryCode = validateIdentityDto.idNumber.slice(0, 3);
+      updates.contactNumber = validateIdentityDto.idNumber.slice(3);
+      updates.isPhoneVerified = true;
+    }
+    await this.companyService.update(
+      validateIdentityDto.companyId,
+      updates,
+      validateIdentityDto.userId,
+    );
+    return addressDto;
+  }
+
+  private async mapSurepassData(
+    validateIdentityDto: ValidateIdentityDto,
+    data: any,
+  ) {
+    switch (validateIdentityDto.kycType) {
+      case KycType.AADHAAR: {
+        return await this.kycMapper.mapAsync(
+          data,
+          AadharSubmitOtpResponseDto,
+          AddressDto,
+        );
+      }
+      case KycType.GST: {
+        const gstData: GstDetailsResponseDto = data;
+        const address = gstData.gstnDetailed.principalPlaceAddress.splitAddress;
+        return await this.kycMapper.mapAsync(
+          { ...address, name: 'GST Verified Address' },
+          SplitAddress,
+          AddressDto,
+        );
+      }
+      case KycType.CIN: {
+        const cinData: CinCompanyDetailsResponseDto = data;
+        const address = cinData.splitAddress;
+        return await this.kycMapper.mapAsync(
+          { ...address, name: 'CIN Verified Address' },
+          SplitAddress,
+          AddressDto,
+        );
+      }
+      // case KycType.PAN: {
+      //   return await this.validateWithPanCard(data);
+      // }
+      // case KycType.GST: {
+      //   return await this.validateWithGST(data);
+      // }
+      // case KycType.CIN: {
+      //   return await this.validateWithGST(data);
+      // }
     }
   }
 
-  async generateBookingPdfAndUpload(
-    asset: Training | Experience,
-    booking: Booking,
-    bookingOptions: BookingOption[],
-    paymentMethod: string,
-    vendorEmail: string,
-  ): Promise<any> {
-    // Generate Booking HTML
-    const bookingHtml = await HtmlHelper.getInstance().generateBookingHtml(
-      asset,
-      booking,
-      bookingOptions,
-      paymentMethod,
-    );
+  private async updateCompanyValidateFlags(
+    companyId: string,
+    updates: CreateCompanyDto,
+    updatedByUserId: string,
+    isIdentityVerified?: boolean,
+    isAddressVerified?: boolean,
+  ) {
+    if (isIdentityVerified) {
+      updates.isIdentityVerified = true;
+    }
+    if (isAddressVerified) {
+      updates.isAddressVerified = true;
+    }
+    await this.companyService.update(companyId, updates, updatedByUserId);
+  }
 
-    // Generate Booking PDF and Upload to S3
-    const bookingPdf = await this.pdfService.generatePdfFromHtmlAndUpload(
-      bookingHtml,
-      booking.basePath + booking.fileName,
-      {
-        margin: {
-          top: '40px',
-          bottom: '40px',
-        },
+  private async createNewVerification(
+    companyId: string,
+    idNumber: string,
+    type: KycType,
+    step: KycStep,
+    status: VerificationStatus,
+    metadata?: any,
+    isMasked: boolean = false,
+  ) {
+    // Create company Verification Data
+    const verificationData = new CompanyVerification();
+    verificationData.companyId = companyId;
+    verificationData.idNumber = isMasked ? maskIdNumber(idNumber) : idNumber;
+    verificationData.verificationType = type;
+    verificationData.verificationStep = step;
+    verificationData.verificationStatus = status;
+    verificationData.count = 1;
+    verificationData.metaData = metadata;
+
+    return await this.companyVerificationRepository.save(verificationData);
+  }
+
+  private async createNewUserVerification(
+    userId: string,
+    idNumber: string,
+    type: KycType,
+    step: KycStep,
+    status: VerificationStatus,
+    metadata: any,
+    isMasked: boolean = false,
+  ) {
+    // Create user Verification Data
+    const verificationData = new UserVerification();
+    verificationData.userId = userId;
+    verificationData.idNumber = isMasked ? maskIdNumber(idNumber) : idNumber;
+    verificationData.verificationType = type;
+    verificationData.verificationStep = step;
+    verificationData.verificationStatus = status;
+    verificationData.count = 1;
+    verificationData.metaData = metadata;
+
+    return await this.userVerificationRepository.save(verificationData);
+  }
+
+  private async createNewPhoneVerification(
+    idNumber: string,
+    step: KycStep,
+    status: VerificationStatus,
+    metadata: any,
+  ) {
+    // Create user Verification Data
+    const verificationData = new PhoneVerification();
+    verificationData.countryCode = '+91';
+    verificationData.contactNumber = idNumber;
+    verificationData.verificationStep = step;
+    verificationData.verificationStatus = status;
+    verificationData.count = 1;
+    verificationData.metaData = metadata;
+
+    await this.phoneVerificationRepository
+      .getRepository()
+      .insert(verificationData);
+  }
+
+  private async verifyAndUpdateUserIdentityStatus(
+    validateIdentityDto: ValidateIdentityDto,
+    data: any,
+    isIdentityVerified?: boolean,
+    isAddressVerified?: boolean,
+    isPhoneVerified?: boolean,
+  ) {
+    const updates = new UpdateUserDto();
+    let addressDto: AddressDto;
+
+    if (isAddressVerified) {
+      //map data to AddressDto
+      addressDto = await this.mapSurepassData(validateIdentityDto, data);
+      console.log('address after map', addressDto);
+      addressDto.isVerified = true;
+      // addressDto.addressOwnerId = validateIdentityDto.companyId;
+
+      //Add user address
+      updates.addresses = [addressDto];
+      updates.isAddressVerified = true;
+    }
+
+    //Update user validate flag
+    if (isIdentityVerified) {
+      updates.isIdentityVerified = true;
+    }
+    if (isPhoneVerified) {
+      updates.countryCode = validateIdentityDto.idNumber.slice(0, 3);
+      updates.contactNumber = validateIdentityDto.idNumber.slice(3);
+      updates.isPhoneVerified = true;
+    }
+    await this.userService.update(
+      { id: validateIdentityDto.userId },
+      updates,
+      validateIdentityDto.userId,
+    );
+    return addressDto;
+  }
+
+  private generateOtpAndTimestamp(expirationMinutes: number = 5): {
+    otp: string;
+    timestamp: number;
+  } {
+    const otp = otpGenerator.generate(4, {
+      digits: true,
+      upperCaseAlphabets: false,
+      lowerCaseAlphabets: false,
+      specialChars: false,
+    });
+    const timestamp = Date.now() + expirationMinutes * 60 * 1000; // Expiration time in milliseconds
+    return { otp, timestamp };
+  }
+
+  private validateOtp(userInput: string, metaData: any): boolean {
+    if (
+      metaData === null ||
+      Date.now() > metaData.timestamp ||
+      metaData.otp !== userInput
+    ) {
+      // OTP has expired or does not match
+      return false;
+    }
+    //OTP is valid
+    return true;
+  }
+
+  private async sendOtp(to: string, otp: string) {
+    return await this.textlocalService.sendOtp(to, otp);
+  }
+
+  async findVerificationByCompany(
+    companyId: string,
+  ): Promise<PaginatedResponse<CompanyVerificationDto>> {
+    const verifications = await this.companyVerificationRepository.findAll({
+      where: {
+        companyId: companyId,
       },
-      // `user/${booking.userId}/booking/${booking.bookingNumber}.pdf`,
+    });
+    // return verifications;
+
+    const mappedVerifications = await this.kycMapper.mapArrayAsync(
+      verifications,
+      CompanyVerification,
+      CompanyVerificationDto,
     );
 
-    // Send Email with Booking PDF To User
-    await EmailHelper.getInstance().sendBookingConfirmationMail(
-      bookingPdf,
-      booking,
-      [booking.email, booking.user.email],
-      Role.CUSTOMER,
-    );
-    // Send Email with Booking PDF To Vendor
-    await EmailHelper.getInstance().sendBookingConfirmationMail(
-      bookingPdf,
-      booking,
-      [vendorEmail],
-      Role.VENDOR,
+    const totalCount = mappedVerifications.length;
+    return {
+      totalCount,
+      rows: mappedVerifications,
+    };
+  }
+
+  async resetVerificationCount(verificationId: string): Promise<any> {
+    const verification = await this.companyVerificationRepository.findOne({
+      where: { id: verificationId },
+      select: { companyId: true, verificationType: true },
+    });
+    if (!verification) {
+      throw new BadRequestException('Verification Not Found');
+    }
+
+    await this.companyVerificationRepository.update(
+      { id: verificationId },
+      {
+        count: 0,
+      },
     );
 
-    return bookingPdf;
+    // Send email to vendor
+    const vendorEmail = await this.userService.findVendorEmailByCompanyId(
+      verification.companyId,
+    );
+
+    await EmailHelper.getInstance().sendKycResetCountMail(
+      'RESET_COUNT',
+      verification.verificationType,
+      vendorEmail,
+    );
+
+    return { count: 0 };
+  }
+
+  async resetUserVerificationCount(verificationId: string): Promise<any> {
+    const verification = await this.userVerificationRepository.findOne({
+      where: { id: verificationId },
+      select: {
+        id: true,
+        userId: true,
+        verificationType: true,
+        user: { id: true, email: true },
+      },
+      relations: { user: true },
+    });
+    if (!verification) {
+      throw new BadRequestException('Verification Not Found');
+    }
+
+    await this.userVerificationRepository.update(
+      { id: verificationId },
+      {
+        count: 0,
+      },
+    );
+
+    await EmailHelper.getInstance().sendKycResetCountMail(
+      'RESET_COUNT',
+      verification.verificationType,
+      verification.user.email,
+    );
+
+    return { count: 0 };
+  }
+
+  async updateCompanyVerification(
+    data: CompanyVerificationDto,
+    companyId: string,
+    adminId: string,
+  ): Promise<CompanyVerificationDto> {
+    const record = await this.kycMapper.mapAsync(
+      data,
+      CompanyVerificationDto,
+      CompanyVerification,
+    );
+
+    let isAddressBeingVerified = data.kycType !== KycType.PAN ? true : false;
+
+    record.companyId = companyId;
+    record.verificationStatus = VerificationStatus.APPROVED;
+    record.isAdminOverride = true;
+
+    // After Verified
+    await this.companyVerificationRepository.repo.upsert(record, [
+      'companyId',
+      'verificationType',
+    ]);
+
+    //Add company address
+    if (isAddressBeingVerified && data.address) {
+      data.address.isVerified = true;
+      await this.companyService.upsertVerifiedAddress(
+        data.address,
+        companyId,
+        adminId,
+      );
+    }
+
+    //Update company validate flag
+    const updates = new CreateCompanyDto();
+    if (data.kycType === KycType.PAN) {
+      updates.panNumber = data.idNumber;
+      updates.kycStatus = VerificationStatus.PENDING;
+    } else if (data.kycType === KycType.GST) {
+      updates.gstNumber = data.idNumber;
+      updates.kycStatus = VerificationStatus.APPROVED;
+    }
+    await this.updateCompanyValidateFlags(
+      companyId,
+      updates,
+      adminId,
+      !isAddressBeingVerified, // Should we check which kycType is this
+      isAddressBeingVerified, // Or always verify both because admin has verified
+    );
+
+    // Send email to vendor
+    const vendorEmail = await this.userService.findVendorEmailByCompanyId(
+      companyId,
+    );
+
+    await EmailHelper.getInstance().sendKycSuccessMail(
+      'SUCCESSFULL_KYC',
+      true,
+      data.kycType,
+      isAddressBeingVerified ? 'Address' : 'Identity',
+      vendorEmail,
+    );
+
+    return data;
+  }
+
+  async findVerificationDetails(id: string): Promise<CompanyVerificationDto> {
+    const verification = await this.companyVerificationRepository.findOne({
+      where: {
+        id: id,
+      },
+    });
+
+    if (!verification) {
+      throw new BadRequestException('Verification not found');
+    }
+
+    const decryptedIdNumber = await this.decryptVerificationMetadata(
+      verification.verificationType,
+      verification.metaData,
+    );
+
+    verification.idNumber = decryptedIdNumber;
+
+    const mappedVerification = await this.kycMapper.mapAsync(
+      verification,
+      CompanyVerification,
+      CompanyVerificationDto,
+    );
+
+    return mappedVerification;
+  }
+
+  private async decryptVerificationMetadata(kycType: KycType, metadata: any) {
+    switch (kycType) {
+      case KycType.AADHAAR: {
+        const decryptedMetadata: any =
+          await this.encryptionService.decryptMetadata(metadata, [
+            ['aadhaar_number', true],
+          ]);
+        return decryptedMetadata.aadhaar_number;
+      }
+      case KycType.PAN: {
+        const decryptedMetadata: any =
+          await this.encryptionService.decryptMetadata(metadata, [
+            ['aadhaar_linked', false],
+            ['dob_verified', false],
+            ['hasGst', false],
+            ['pan_number', true],
+          ]);
+        return decryptedMetadata.pan_number;
+      }
+      case KycType.GST: {
+        const decryptedMetadata: any =
+          await this.encryptionService.decryptMetadata(metadata, [
+            ['gstin_status', false],
+            ['pan_number', true],
+            ['gstin', true],
+          ]);
+        return decryptedMetadata.gstin;
+      }
+      case KycType.CIN: {
+        const decryptedMetadata: any =
+          await this.encryptionService.decryptMetadata(metadata, [
+            ['registration_number', true],
+            ['company_status', false],
+            ['cin', true],
+          ]);
+        return decryptedMetadata.cin;
+      }
+    }
+  }
+
+  async findVerificationByUser(
+    userId: string,
+  ): Promise<PaginatedResponse<UserVerificationDto>> {
+    const verifications = await this.userVerificationRepository.findAll({
+      where: {
+        userId: userId,
+      },
+    });
+    // return verifications;
+
+    const mappedVerifications = await this.kycMapper.mapArrayAsync(
+      verifications,
+      UserVerification,
+      UserVerificationDto,
+    );
+
+    const totalCount = mappedVerifications.length;
+    return {
+      totalCount,
+      rows: mappedVerifications,
+    };
+  }
+
+  async findUserVerificationDetails(id: string): Promise<UserVerificationDto> {
+    const verification = await this.userVerificationRepository.findOne({
+      where: {
+        id: id,
+      },
+    });
+
+    if (!verification) {
+      throw new BadRequestException('Verification not found');
+    }
+
+    const decryptedIdNumber = await this.decryptVerificationMetadata(
+      verification.verificationType,
+      verification.metaData,
+    );
+
+    verification.idNumber = decryptedIdNumber;
+
+    const mappedVerification = await this.kycMapper.mapAsync(
+      verification,
+      UserVerification,
+      UserVerificationDto,
+    );
+
+    return mappedVerification;
+  }
+
+  async verifyBankAccount(data: BankVerificationDto, user: AuthPayload) {
+    let verification = await this.bankVerificationRepository.findOne({
+      where: {
+        companyId: user.active_companyId,
+        accountNumber: data.accountNumber,
+        ifscCode: data.ifscCode,
+      },
+    });
+
+    if (verification) {
+      if (verification.verificationStatus === VerificationStatus.APPROVED) {
+        return {
+          verified: true,
+          verificationId: verification.id,
+          message: 'Bank Account is already Verified',
+          accountHolderName: verification.accountHolderName,
+        };
+      }
+      if (verification.count >= KYC.MAX_ATTEMPTS) {
+        await this.maxAttemptReached(
+          KycStep.VALIDATE,
+          KycType.BANK,
+          user.email,
+        );
+      }
+    } else {
+      verification = new BankVerification(
+        user.active_companyId,
+        data.accountNumber,
+        data.ifscCode,
+        data.accountHolderName,
+      );
+    }
+
+    const result = await this.signzyAppService.verifyBankAccount(
+      data.accountNumber,
+      data.ifscCode,
+      data.accountHolderName,
+    );
+
+    if (result.active === AccountActiveStatus.NO) {
+      verification.verificationStatus = VerificationStatus.REJECTED;
+      verification.count = verification.count + 1;
+    } else {
+      verification.accountHolderName =
+        result.bankTransfer?.beneName ?? data.accountHolderName;
+      verification.ifscCode = result.bankTransfer?.beneIFSC ?? data.ifscCode;
+      verification.verificationStatus = VerificationStatus.APPROVED;
+      verification.accountNumber = data.accountNumber;
+      verification.count = 0;
+    }
+
+    await this.bankVerificationRepository.saveWithAudit(verification, user.id);
+
+    return {
+      verified: result.active === AccountActiveStatus.YES,
+      verificationId: verification.id,
+      message: result.reason,
+      accountHolderName: verification.accountHolderName,
+    };
+  }
+
+  async verifyPhone(phoneVerificationDto: PhoneVerificationDto) {
+    const phoneVerification = await this.phoneVerificationRepository.findOne({
+      where: {
+        contactNumber: phoneVerificationDto.idNumber,
+      },
+    });
+
+    // Step -1
+    if (phoneVerificationDto.kycStep === KycStep.GENERATE_OTP) {
+      //TODO: To be finalized
+      const indianPhone = `91${phoneVerificationDto.idNumber}`;
+      if (phoneVerification?.count >= KYC.MAX_ATTEMPTS) {
+        throw new BadRequestException(
+          `Too many attempts! Contact support at <a href="mailto:${MAIL_CONFIG.supportEmail}">${MAIL_CONFIG.supportEmail}</a>`,
+        );
+      }
+
+      const response = this.generateOtpAndTimestamp();
+
+      const textlocalResponse = this.sendOtp(indianPhone, response.otp);
+
+      const metadata = await this.encryptionService.encryptMetadata(response, [
+        ['otp', false],
+        ['timestamp', false],
+      ]);
+      if (!phoneVerification) {
+        // Create Phone Verification Data
+        await this.createNewPhoneVerification(
+          phoneVerificationDto.idNumber,
+          KycStep.GENERATE_OTP,
+          VerificationStatus.PENDING,
+          metadata,
+        );
+        return `${MESSAGE.OTP_SEND}`; //${ this.appConfigService.env === 'production' ? '' : ' ' + response.otp}
+      }
+
+      const updateResult = await this.phoneVerificationRepository.update(
+        {
+          contactNumber: phoneVerificationDto.idNumber,
+        },
+        {
+          count: phoneVerification.count + 1,
+          metaData: metadata,
+          verificationStep: KycStep.GENERATE_OTP,
+          verificationStatus: VerificationStatus.PENDING,
+        },
+      );
+      return `${MESSAGE.OTP_SEND}`; //${ this.appConfigService.env === 'production' ? '' : ' ' + response.otp}
+    }
+
+    // Step -2
+    console.log('submit phone otp started');
+
+    if (!phoneVerification) throw new BadRequestException('Generate OTP first');
+    if (phoneVerification.verificationStep === KycStep.GENERATE_OTP)
+      phoneVerification.count = 0;
+    if (phoneVerification?.count >= KYC.MAX_ATTEMPTS) {
+      throw new BadRequestException(
+        `Too many attempts! Contact support at <a href="mailto:${MAIL_CONFIG.supportEmail}">${MAIL_CONFIG.supportEmail}</a>`,
+      );
+    }
+
+    const isValidated = this.validateOtp(
+      phoneVerificationDto.otp,
+      phoneVerification.metaData,
+    );
+
+    if (!isValidated) {
+      await this.phoneVerificationRepository.update(
+        { contactNumber: phoneVerificationDto.idNumber },
+        {
+          count: phoneVerification.count + 1,
+          verificationStatus: VerificationStatus.FAILED,
+          verificationStep: KycStep.VALIDATE,
+        },
+      );
+      throw new BadRequestException(MESSAGE.INVALID_OTP);
+    }
+
+    // After Verified
+    await this.phoneVerificationRepository.update(
+      { contactNumber: phoneVerificationDto.idNumber },
+      {
+        count: phoneVerification.count + 1,
+        verificationStatus: VerificationStatus.APPROVED,
+        verificationStep: KycStep.VALIDATE,
+      },
+    );
+
+    return {
+      isValidated,
+      verificationId: phoneVerification.id,
+      kycType: phoneVerificationDto.kycType,
+      idNumber: phoneVerificationDto.idNumber,
+    };
   }
 }
+// commit changes
