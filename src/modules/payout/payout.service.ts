@@ -42,10 +42,18 @@ export class PayoutService implements PayoutServiceInterface {
     filter.limit = null;
 
     if (filter.startDate) {
-      filter.where['availableOn$gte'] = filter.startDate;
+      filter.where['availableOn$gte'] = moment(filter.startDate)
+        .set('hour', 0)
+        .set('minute', 0)
+        .set('second', 0)
+        .format('YYYY-MM-DD HH:mm:ssZ');
     }
     if (filter.endDate) {
-      filter.where['availableOn$lte'] = filter.endDate;
+      filter.where['availableOn$lte'] = moment(filter.endDate)
+        .set('hour', 23)
+        .set('minute', 59)
+        .set('second', 59)
+        .format('YYYY-MM-DD HH:mm:ssZ');
     }
     if (filter.companyId) {
       filter.where.companyId = filter.companyId;
